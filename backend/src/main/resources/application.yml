@@ -1,0 +1,55 @@
+# Cấu hình backend. Các giá trị bí mật đọc từ file backend/.env (không commit).
+spring:
+  application:
+    name: school-management
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/school_j2ee?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Ho_Chi_Minh}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate      # schema do database/schema.sql tạo, Hibernate chỉ kiểm tra
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: Asia/Ho_Chi_Minh
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:chua-cau-hinh}
+            client-secret: ${GOOGLE_CLIENT_SECRET:chua-cau-hinh}
+            scope: openid,profile,email
+  servlet:
+    multipart:
+      max-file-size: 10MB
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  semester-name: ${SEMESTER_NAME:Học kỳ 1 năm học 2025-2026}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  jwt:
+    secret: ${JWT_SECRET:doi-chuoi-nay-trong-file-env-it-nhat-32-ky-tu-ngau-nhien}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
+  momo:
+    endpoint: ${MOMO_ENDPOINT:https://test-payment.momo.vn/v2/gateway/api/create}
+    partner-code: ${MOMO_PARTNER_CODE:}
+    access-key: ${MOMO_ACCESS_KEY:}
+    secret-key: ${MOMO_SECRET_KEY:}
+    redirect-url: ${MOMO_REDIRECT_URL:http://localhost:5173/payment/result}
+    ipn-url: ${MOMO_IPN_URL:http://localhost:8080/api/payments/momo/ipn}

@@ -1,0 +1,24 @@
+.app-shell { min-height: 100vh; }
+.app-sider { border-right: 1px solid #e6e9f0; position: sticky; top: 0; height: 100vh; overflow: auto; }
+.brand { display: flex; gap: 12px; align-items: center; padding: 20px 20px 16px; }
+.brand-mark {
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  background: #1f6feb; color: #fff; font-weight: 700; letter-spacing: 0.5px;
+}
+.brand-title { font-weight: 700; font-size: 15px; color: #14213d; }
+.brand-sub { font-size: 12px; color: #6b7590; }
+.side-menu { border-inline-end: none !important; }
+.app-header {
+  background: #fff; border-bottom: 1px solid #e6e9f0; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10;
+}
+.semester-tag { font-weight: 500; }
+.user-chip { cursor: pointer; }
+.user-chip-text { display: flex; flex-direction: column; line-height: 1.25; }
+.user-chip-text .ant-tag { margin: 2px 0 0; width: fit-content; font-size: 11px; }
+.app-content { padding: 24px; }
+@media (max-width: 600px) { .app-content { padding: 16px; } .app-header { padding: 0 12px; } }
+
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+.page-header h1 { margin: 0; font-size: 22px; color: #14213d; }
+.page-header p { margin: 4px 0 0; color: #6b7590; }
