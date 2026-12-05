@@ -4,34 +4,117 @@ Viết lại đồ án Java Swing cũ thành ứng dụng web gồm 2 phần tro
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `backend/` | REST API Spring Boot 3 (Java 17): Spring Web, Spring Data JPA, Spring Security + JWT, OAuth2 Google, Spring Mail, MoMo |
+| `backend/` | REST API Spring Boot 3 (Java 17): Spring Web, Spring Data JPA, Spring Security + JWT, OAuth2 Google, Spring Mail, VNPay |
 | `frontend/` | React 18 + Vite, Ant Design, React Router, Axios, Recharts |
 | `database/` | `schema.sql`, `seed.sql` (MySQL 8) và sơ đồ ERD |
-| `src/` | Code Swing cũ, giữ lại để tham khảo |
 
-## Chạy nhanh
+## Chức năng theo vai trò
 
-1. Tạo database và dữ liệu mẫu:
+| Vai trò | Chức năng |
+| --- | --- |
+| **Admin** (giáo vụ) | Tổng quan toàn trường · Hồ sơ học sinh (thêm/sửa/xóa, lọc, nhập Excel) · Lớp học (GVCN, phân lớp, chuyển lớp) · Môn học · Xem bảng điểm mọi lớp, xuất Excel · Khoản thu, xác nhận thu tiền mặt, lịch sử giao dịch · Tài khoản (tạo, khóa, đặt lại mật khẩu, liên kết phụ huynh với học sinh) |
+| **GVCN** | Tổng quan lớp · Xem hồ sơ và sửa liên hệ học sinh lớp mình · Nhập điểm tất cả các môn, tính TB và xếp loại, xuất Excel, gửi bảng điểm cho phụ huynh qua email · Theo dõi học phí của lớp |
+| **Phụ huynh** | Tổng quan các con · Xem kết quả học tập · Xem học phí và thanh toán VNPay · Lịch sử thanh toán |
+| Chung | Đăng nhập mật khẩu hoặc Google · Quên mật khẩu qua email · Đổi mật khẩu, sửa thông tin cá nhân |
 
-   ```bash
-   mysql -u root -p < database/schema.sql
-   mysql -u root -p < database/seed.sql
-   ```
-2. Backend: sao chép `backend/.env.example` thành `backend/.env`, điền mật khẩu MySQL, rồi chạy
+Công thức điểm: TB môn = Σ(điểm × hệ số) / Σ hệ số các cột đã có điểm (15 phút ×1, 1 tiết ×2, giữa kỳ ×2, cuối kỳ ×3). TB học kỳ = trung bình cộng TB các môn. Xếp loại: Xuất sắc ≥ 9.0, Giỏi ≥ 8.0, Khá ≥ 6.5, Trung bình ≥ 5.0, Yếu ≥ 3.5, còn lại Kém.
 
-   ```bash
-   cd backend
-   mvnw.cmd spring-boot:run      # Windows
-   ./mvnw spring-boot:run        # macOS / Linux
-   ```
-   API chạy ở `http://localhost:8080`.
-3. Frontend:
+## Chạy nhanh (Windows PowerShell)
 
-   ```bash
-   cd frontend
-   npm install
-   npm run dev
-   ```
-   Mở `http://localhost:5173`.
+Mở PowerShell tại thư mục gốc của project (thư mục chứa file README này) và chạy lần lượt.
 
-Tài khoản mẫu và mô tả bảng: xem [database/README.md](database/README.md).
+### 1. Tạo database và dữ liệu mẫu
+
+```powershell
+mysql -u root -p --default-character-set=utf8mb4 -e "source database/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source database/seed.sql"
+```
+
+Mỗi lệnh sẽ hỏi mật khẩu MySQL. Lệnh `source` chạy được trên cả PowerShell, CMD và macOS/Linux, và giữ đúng tiếng Việt có dấu.
+
+- Báo `mysql is not recognized`: MySQL chưa có trong PATH. Chạy bằng đường dẫn đầy đủ, ví dụ `& "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p ...`. Nếu dùng XAMPP thì là `& "C:\xampp\mysql\bin\mysql.exe" -u root -p ...`.
+- Không dùng `mysql ... < database/schema.sql` trong PowerShell: PowerShell không hỗ trợ dấu `<`.
+- Cách khác: mở 2 file trong MySQL Workbench hoặc phpMyAdmin và chạy lần lượt.
+
+### 2. Chạy backend (cửa sổ PowerShell thứ nhất)
+
+```powershell
+cd backend
+Copy-Item .env.example .env     # chỉ làm lần đầu, sau đó mở .env điền DB_PASSWORD, JWT_SECRET...
+.\mvnw.cmd spring-boot:run
+```
+
+API chạy ở `http://localhost:8080`. Lần đầu chạy, Maven tải thư viện nên sẽ mất vài phút.
+
+### 3. Chạy frontend (cửa sổ PowerShell thứ hai)
+
+```powershell
+cd frontend
+npm install                     # chỉ cần chạy lần đầu hoặc khi có thư viện mới
+npm run dev
+```
+
+Mở `http://localhost:5173`.
+
+- Báo `running scripts is disabled on this system` khi chạy `npm`: chạy một lần `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, chọn `Y`, rồi thử lại.
+
+### macOS / Linux
+
+Giống hệt các bước trên, chỉ khác: `cp .env.example .env` thay cho `Copy-Item`, và `./mvnw spring-boot:run` thay cho `.\mvnw.cmd spring-boot:run`.
+
+Tài khoản mẫu và mô tả bảng: xem [database/README.md](database/README.md). `seed.sql` không lưu sẵn mật khẩu; khi khởi động, backend tự mã hóa mật khẩu mặc định `123456` (BCrypt) cho các tài khoản mẫu.
+
+| Vai trò | Tên đăng nhập | Mật khẩu | Gmail đăng nhập Google |
+| --- | --- | --- | --- |
+| Admin | `admin` | `123456` | lecongvinh12102005@gmail.com |
+| GVCN lớp 10A1 | `gv01` | `123456` | phuochung1311@gmail.com |
+| GVCN lớp 10A2 (gv03 là 10A3...) | `gv02` | `123456` | huythieu2005@gmail.com |
+| Phụ huynh có 2 con (10A1, 10A2) | `phuhuynh` | `123456` | trananhkhang121105@gmail.com |
+| Phụ huynh 1 con (10A1) | `ph01` | `123456` | qlhs.j2ee.demo@gmail.com |
+
+Các Gmail trên là Test user của dự án trên Google Cloud. Muốn thêm người đăng nhập Google: thêm Gmail vào Test users trên Google Cloud, rồi vào Admin › Tài khoản đặt email của tài khoản đó thành Gmail ấy.
+
+## Cấu hình `backend/.env`
+
+| Biến | Bắt buộc | Ý nghĩa |
+| --- | --- | --- |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Có | Kết nối MySQL |
+| `JWT_SECRET` | Có | Chuỗi ngẫu nhiên ít nhất 32 ký tự để ký token đăng nhập |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Không | Bật nút Đăng nhập Google. Redirect URI: `http://localhost:8080/login/oauth2/code/google`. Để thử, vào Admin › Tài khoản sửa email của một tài khoản thành Gmail của bạn |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Không | Gmail + App Password 16 ký tự để gửi email. Để trống thì bỏ qua email, link quên mật khẩu in ra log |
+| `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | Có khi dùng VNPay | Nhận qua email khi đăng ký sandbox VNPay (xem mục Thử thanh toán VNPay) |
+| `FRONTEND_URL`, `SEMESTER_NAME` | Không | Địa chỉ frontend (CORS, link trong email) và tên học kỳ hiển thị |
+| `DEFAULT_PASSWORD` | Không | Mật khẩu ban đầu backend đặt cho tài khoản mẫu chưa có mật khẩu (mặc định `123456`) |
+
+Frontend đọc `VITE_API_URL` trong `frontend/.env` (mặc định `http://localhost:8080/api`).
+
+## Cấu trúc code backend
+
+```
+backend/src/main/java/com/school/management
+├── config/        SecurityConfig (JWT, phân quyền theo đường dẫn, Google), AppProperties
+├── controller/    REST API: /api/auth, /api/admin/**, /api/teacher/**, /api/parent/**, /api/payments/vnpay/ipn
+├── dto/           Dữ liệu vào/ra của API (record), tách theo chức năng
+├── entity/        Entity JPA ánh xạ 11 bảng
+├── exception/     ApiException + GlobalExceptionHandler (lỗi JSON tiếng Việt)
+├── repository/    Spring Data JPA repository
+├── security/      JwtService, JwtAuthenticationFilter, GoogleLoginHandler
+└── service/       Nghiệp vụ: điểm, học phí, VNPay, email, Excel, dashboard
+```
+
+Phân quyền 2 lớp: `SecurityConfig` chặn theo đường dẫn (`/api/admin/**` chỉ ADMIN...), còn service kiểm tra dữ liệu (GVCN chỉ lớp mình, phụ huynh chỉ con mình).
+
+Chạy unit test: `cd backend; .\mvnw.cmd test` (công thức điểm, chữ ký VNPay, JWT).
+
+## Thử thanh toán VNPay (sandbox)
+
+1. Kiểm tra mạng: `curl.exe -I https://sandbox.vnpayment.vn/paymentv2/vpcpay.html` phải trả trang của VNPay, không phải `403 Forbidden` của nginx.
+2. Đăng ký tài khoản test tại https://sandbox.vnpayment.vn/devreg/ (ô URL điền `http://localhost:5173/payment/vnpay-result`). VNPay gửi email có `vnp_TmnCode` và `vnp_HashSecret`.
+3. Điền vào `backend/.env`: `VNPAY_TMN_CODE=...` và `VNPAY_HASH_SECRET=...` rồi khởi động lại backend. Không commit file `.env`.
+4. Đăng nhập `phuhuynh` / `123456`, vào **Học phí**, bấm **VNPay** ở một khoản chưa đóng. Trên trang VNPay chọn thẻ nội địa, ngân hàng **NCB**, nhập thẻ test: số `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`.
+5. VNPay chuyển về `http://localhost:5173/payment/vnpay-result`. Backend kiểm tra chữ ký HMAC-SHA512, số tiền và mã đơn, rồi đánh dấu đã đóng và gửi biên lai.
+
+IPN của VNPay (`GET /api/payments/vnpay/ipn`) chỉ gọi được khi backend có địa chỉ công khai: cấu hình URL IPN trong trang quản trị merchant sandbox, ví dụ qua ngrok `https://<tên-miền-ngrok>/api/payments/vnpay/ipn`. Không có IPN vẫn chạy được nhờ trang trả về.
+
+Code: `service/VnpaySigner` (ký và kiểm tra chữ ký), `service/VnpayService` (tạo URL, xử lý trang trả về và IPN), `controller/PaymentController`.
+

@@ -11,7 +11,7 @@ export default function ProtectedRoute({ roles }) {
     return <div style={{ display: 'grid', placeItems: 'center', height: '100vh' }}><Spin size="large" /></div>
   }
   if (!me) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   }
   if (roles && !roles.includes(role)) {
     return <Result status="403" title="403" subTitle="Bạn không có quyền truy cập trang này." />

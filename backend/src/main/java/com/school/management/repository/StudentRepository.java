@@ -24,16 +24,38 @@ public interface StudentRepository extends JpaRepository<Student, Integer> {
 
     long countBySchoolClass_Id(Integer classId);
 
-    @Query("""
-            SELECT s FROM Student s LEFT JOIN s.schoolClass c
+    @Query(value = """
+            SELECT s FROM Student s LEFT JOIN FETCH s.schoolClass c
             WHERE (:classId IS NULL OR c.id = :classId)
+              AND (:unassigned = false OR c IS NULL)
+              AND (:status IS NULL OR s.status = :status)
+              AND (:keyword IS NULL OR LOWER(s.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR LOWER(s.studentCode) LIKE LOWER(CONCAT('%', :keyword, '%')))
+            """,
+            countQuery = """
+            SELECT COUNT(s) FROM Student s LEFT JOIN s.schoolClass c
+            WHERE (:classId IS NULL OR c.id = :classId)
+              AND (:unassigned = false OR c IS NULL)
               AND (:status IS NULL OR s.status = :status)
               AND (:keyword IS NULL OR LOWER(s.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
                    OR LOWER(s.studentCode) LIKE LOWER(CONCAT('%', :keyword, '%')))
             """)
-    Page<Student> search(@Param("classId") Integer classId, @Param("status") StudentStatus status,
-                         @Param("keyword") String keyword, Pageable pageable);
+    Page<Student> search(@Param("classId") Integer classId, @Param("unassigned") boolean unassigned,
+                         @Param("status") StudentStatus status, @Param("keyword") String keyword, Pageable pageable);
 
-    @Query("SELECT MAX(s.studentCode) FROM Student s")
-    String findMaxStudentCode();
+    boolean existsByStudentCodeIgnoreCase(String studentCode);
+
+    long countBySchoolClass_IdAndStatus(Integer classId, StudentStatus status);
+
+    /** [classId, số học sinh đang học] cho mọi lớp. */
+    @Query("""
+            SELECT s.schoolClass.id, COUNT(s) FROM Student s
+            WHERE s.schoolClass IS NOT NULL AND s.status = com.school.management.entity.StudentStatus.STUDYING
+            GROUP BY s.schoolClass.id
+            """)
+    List<Object[]> countStudyingByClass();
+
+    @Query("SELECT s.studentCode FROM Student s WHERE s.studentCode LIKE 'HS%'")
+    List<String> findGeneratedCodes();
+
 }

@@ -1,23 +1,22 @@
 """Sinh database/seed.sql tu du lieu cua do an Swing cu (dbschool.sql).
 
 Chay:  python database/tools/generate_seed.py
-Can:   pip install bcrypt
 
 - Giu lai: 30 lop, 12 mon, 300 hoc sinh, 30 GVCN, diem HK1 2025-2026.
 - Ten nguoi la ten mau sinh ngau nhien (co dinh theo seed) thay cho "Hoc Sinh 10".
-- Mat khau moi tai khoan mau: 123456 (BCrypt).
+- Tai khoan mau khong co mat khau trong SQL (password_hash NULL). Backend tu dat mat khau
+  mac dinh 123456 (BCrypt) khi khoi dong, xem config/InitialPasswordSetter.java.
 """
 import os, random, re, sys
 from datetime import date, datetime, timedelta
 
-import bcrypt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OLD_DUMP = os.path.join(ROOT, 'src', 'main', 'java', 'com', 'example', 'db', 'dbschool.sql')
 OUT = os.path.join(ROOT, 'database', 'seed.sql')
 
 rnd = random.Random(2026)
-PASSWORD_HASH = bcrypt.hashpw(b'123456', bcrypt.gensalt(10)).decode().replace('$2b$', '$2a$', 1)
+PASSWORD_HASH = None  # backend tu ma hoa mat khau mac dinh khi khoi dong
 
 HO = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý']
 LOT_NAM = ['Văn', 'Hữu', 'Đức', 'Minh', 'Quốc', 'Gia', 'Thành', 'Anh', 'Công', 'Hoàng']
@@ -112,7 +111,7 @@ def main():
     old_users = {u['id']: u for u in old['users']}
     role_of = {a['user_id']: a['role_id'] for a in old['accounts']}
     out = ['-- Du lieu mau. Sinh tu dong boi database/tools/generate_seed.py, khong sua tay.',
-           '-- Mat khau tat ca tai khoan mau: 123456', 'USE school_j2ee;', 'SET NAMES utf8mb4;', '']
+           '-- password_hash de NULL: khi khoi dong, backend tu ma hoa mat khau mac dinh (DEFAULT_PASSWORD, mac dinh 123456) bang BCrypt', 'USE school_j2ee;', 'SET NAMES utf8mb4;', '']
 
     out.append(insert('roles', ['id', 'code', 'name'],
                       [(1, 'ADMIN', 'Quản trị viên'), (2, 'TEACHER', 'Giáo viên chủ nhiệm'), (3, 'PARENT', 'Phụ huynh')]))
@@ -175,6 +174,11 @@ def main():
     links += [(next_id, kids_10a1[0][0], 'MOTHER'), (next_id, second_kid[0], 'MOTHER')]
     next_id += 1
 
+    # Gmail that nhom da them lam Test user tren Google Cloud: dang nhap Google duoc ngay
+    google_emails = {'admin': 'lecongvinh12102005@gmail.com', 'gv01': 'phuochung1311@gmail.com',
+                     'gv02': 'huythieu2005@gmail.com', 'phuhuynh': 'trananhkhang121105@gmail.com',
+                     'ph01': 'qlhs.j2ee.demo@gmail.com'}
+    users = [(u[0], u[1], google_emails.get(u[1], u[2])) + tuple(u[3:]) for u in users]
     out.append(insert('users', ['id', 'username', 'email', 'password_hash', 'full_name', 'phone', 'gender', 'dob',
                                 'address', 'role_id'], users))
     out.append(insert('subjects', ['id', 'code', 'name', 'active'], subjects))

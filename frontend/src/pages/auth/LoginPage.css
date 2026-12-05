@@ -20,3 +20,8 @@
   .login-hero h1 { font-size: 26px; }
   .login-weights { display: none; }
 }
+
+/* Trang quên / đặt lại mật khẩu, callback Google */
+.auth-simple { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; background: #f4f6fa; }
+.auth-simple .login-card { max-width: 440px; }
+.auth-simple .brand-mark.big { margin-bottom: 16px; }

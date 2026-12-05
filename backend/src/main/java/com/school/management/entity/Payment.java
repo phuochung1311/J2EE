@@ -7,7 +7,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** Giao dịch thanh toán MoMo. */
+/** Giao dịch thanh toán VNPay. */
 @Entity
 @Table(name = "payments")
 @Getter
@@ -40,7 +40,7 @@ public class Payment {
 
     @Column(nullable = false, length = 10)
     @Builder.Default
-    private String method = "MOMO";
+    private String method = "VNPAY";
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)

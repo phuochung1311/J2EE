@@ -1,14 +1,12 @@
-import { Card, Typography } from 'antd'
-import PageHeader from '../../components/PageHeader'
 import { useAuth } from '../../contexts/AuthContext'
+import AdminDashboard from '../dashboard/AdminDashboard'
+import TeacherDashboard from '../dashboard/TeacherDashboard'
+import ParentDashboard from '../dashboard/ParentDashboard'
 
-// Trang tổng quan tạm thời; dashboard thống kê được làm ở bước C16.
+/** Trang Tổng quan: mỗi vai trò một dashboard riêng. */
 export default function HomePage() {
-  const { user } = useAuth()
-  return (
-    <>
-      <PageHeader title={`Xin chào, ${user?.fullName ?? ''}`} description="Chọn chức năng ở menu bên trái để bắt đầu." />
-      <Card><Typography.Text type="secondary">Bảng thống kê sẽ hiển thị ở đây.</Typography.Text></Card>
-    </>
-  )
+  const { role } = useAuth()
+  if (role === 'ADMIN') return <AdminDashboard />
+  if (role === 'TEACHER') return <TeacherDashboard />
+  return <ParentDashboard />
 }

@@ -2,6 +2,7 @@ package com.school.management.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.school.management.exception.ApiError;
+import com.school.management.security.GoogleLoginHandler;
 import com.school.management.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -17,8 +18,11 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -42,18 +46,20 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtFilter;
     private final AppProperties props;
     private final ObjectMapper objectMapper;
+    private final GoogleLoginHandler googleLoginHandler;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .requestCache(c -> c.requestCache(new NullRequestCache()))
                 .cors(c -> c.configurationSource(corsConfigurationSource()))
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/forgot-password", "/api/auth/reset-password",
                                 "/api/auth/info").permitAll()
-                        .requestMatchers("/api/payments/momo/ipn").permitAll()
+                        .requestMatchers("/api/payments/vnpay/ipn").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/teacher/**").hasRole("TEACHER")
                         .requestMatchers("/api/parent/**").hasRole("PARENT")
@@ -62,6 +68,19 @@ public class SecurityConfig {
                         .authenticationEntryPoint((req, res, ex) -> writeError(res, 401, "Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn"))
                         .accessDeniedHandler((req, res, ex) -> writeError(res, 403, "Bạn không có quyền truy cập chức năng này")))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        if (props.googleLoginEnabled()) {
+            // Session chỉ được tạo trong lúc chuyển hướng qua Google (lưu state chống CSRF), API vẫn dùng JWT
+            http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                    .oauth2Login(o -> o
+                            .clientRegistrationRepository(new InMemoryClientRegistrationRepository(
+                                    CommonOAuth2Provider.GOOGLE.getBuilder("google")
+                                            .clientId(props.googleClientId())
+                                            .clientSecret(props.googleClientSecret())
+                                            .scope("openid", "profile", "email")
+                                            .build()))
+                            .successHandler(googleLoginHandler)
+                            .failureHandler(googleLoginHandler));
+        }
         return http.build();
     }
 

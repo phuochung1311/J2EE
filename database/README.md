@@ -10,14 +10,18 @@ Hệ quản trị: **MySQL 8**, database `school_j2ee`, bảng mã `utf8mb4`.
 
 ## Cách nạp
 
-```bash
-mysql -u root -p < database/schema.sql
-mysql -u root -p < database/seed.sql
+Chạy ở thư mục gốc của project, trên PowerShell, CMD hay macOS/Linux đều được:
+
+```powershell
+mysql -u root -p --default-character-set=utf8mb4 -e "source database/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source database/seed.sql"
 ```
 
-Trên Windows có thể mở 2 file này trong MySQL Workbench hoặc phpMyAdmin và chạy lần lượt.
+Có thể thay bằng cách mở 2 file này trong MySQL Workbench hoặc phpMyAdmin rồi chạy lần lượt. Chạy lại `schema.sql` sẽ xóa sạch dữ liệu cũ.
 
 ## Tài khoản mẫu (mật khẩu đều là `123456`)
+
+`seed.sql` không chứa mật khẩu: cột `password_hash` để `NULL`. Lần đầu backend khởi động, `InitialPasswordSetter` lấy mật khẩu mặc định (`DEFAULT_PASSWORD` trong `backend/.env`, mặc định `123456`), mã hóa BCrypt bằng `PasswordEncoder` rồi lưu vào DB. Vì vậy phải chạy backend ít nhất một lần sau khi nạp `seed.sql` thì mới đăng nhập được.
 
 | Vai trò | Username | Ghi chú |
 | --- | --- | --- |
@@ -66,7 +70,7 @@ erDiagram
 - **Điểm trung bình học kỳ** = trung bình cộng điểm trung bình các môn.
 - **Xếp loại học lực:** Xuất sắc ≥ 9.0, Giỏi ≥ 8.0, Khá ≥ 6.5, Trung bình ≥ 5.0, Yếu ≥ 3.5, còn lại Kém.
 - **Khoản thu:** `fees.class_id = NULL` là khoản áp dụng cho toàn trường. Khi Admin tạo khoản thu, hệ thống sinh 1 dòng `student_fees` cho mỗi học sinh đang học thuộc phạm vi đó.
-- **Thanh toán:** mỗi lần phụ huynh bấm thanh toán tạo 1 dòng `payments` trạng thái `PENDING`. Khi MoMo báo thành công, `payments.status = SUCCESS` và `student_fees.status = PAID`.
+- **Thanh toán:** mỗi lần phụ huynh bấm thanh toán tạo 1 dòng `payments` trạng thái `PENDING`. Khi VNPay báo thành công, `payments.status = SUCCESS` và `student_fees.status = PAID`.
 
 ## So với DB của đồ án Swing cũ
 
