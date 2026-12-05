@@ -1,0 +1,11 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+
+html, body, #root { height: 100%; margin: 0; }
+body { background: #f4f6fa; }
+
+/* Form 2 cột, về 1 cột trên điện thoại */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+@media (max-width: 576px) { .form-grid { grid-template-columns: 1fr; } }
+
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.clickable-row { cursor: pointer; }
