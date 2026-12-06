@@ -4,20 +4,50 @@ Viết lại đồ án Java Swing cũ thành ứng dụng web gồm 2 phần tro
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `backend/` | REST API Spring Boot 3 (Java 17): Spring Web, Spring Data JPA, Spring Security + JWT, OAuth2 Google, Spring Mail, VNPay |
+| `backend/` | REST API Spring Boot 3 (Java 17): Spring Web, Spring Data JPA, Spring Security + JWT, OAuth2 Google, Spring Mail, VNPay, **Spring AI** (Google Gemini) |
 | `frontend/` | React 18 + Vite, Ant Design, React Router, Axios, Recharts |
 | `database/` | `schema.sql`, `seed.sql` (MySQL 8) và sơ đồ ERD |
+| `HUONG_DAN_AI.md` | Bật tính năng nhận xét học lực bằng AI |
+| `docker-compose.yml` | Chạy cả hệ thống (MySQL + backend + frontend) bằng Docker, xem [HUONG_DAN_DOCKER.md](HUONG_DAN_DOCKER.md) |
+
+Có 2 cách chạy:
+
+- **Cách 1, chạy bằng Docker** (dễ nhất, không cần cài Java, Node.js, MySQL): xem mục [Chạy bằng Docker](#chạy-bằng-docker-docker-compose).
+- **Cách 2, chạy trực tiếp trên máy** (dùng khi sửa code): xem mục [Chạy nhanh](#chạy-nhanh-windows-powershell).
 
 ## Chức năng theo vai trò
 
 | Vai trò | Chức năng |
 | --- | --- |
 | **Admin** (giáo vụ) | Tổng quan toàn trường · Hồ sơ học sinh (thêm/sửa/xóa, lọc, nhập Excel) · Lớp học (GVCN, phân lớp, chuyển lớp) · Môn học · Xem bảng điểm mọi lớp, xuất Excel · Khoản thu, xác nhận thu tiền mặt, lịch sử giao dịch · Tài khoản (tạo, khóa, đặt lại mật khẩu, liên kết phụ huynh với học sinh) |
-| **GVCN** | Tổng quan lớp · Xem hồ sơ và sửa liên hệ học sinh lớp mình · Nhập điểm tất cả các môn, tính TB và xếp loại, xuất Excel, gửi bảng điểm cho phụ huynh qua email · Theo dõi học phí của lớp |
+| **GVCN** | Tổng quan lớp · Xem hồ sơ và sửa liên hệ học sinh lớp mình · Nhập điểm tất cả các môn, tính TB và xếp loại, xuất Excel, gửi bảng điểm cho phụ huynh qua email · **AI viết nhận xét học lực** (kèm vào email) · Theo dõi học phí của lớp |
 | **Phụ huynh** | Tổng quan các con · Xem kết quả học tập · Xem học phí và thanh toán VNPay · Lịch sử thanh toán |
 | Chung | Đăng nhập mật khẩu hoặc Google · Quên mật khẩu qua email · Đổi mật khẩu, sửa thông tin cá nhân |
 
 Công thức điểm: TB môn = Σ(điểm × hệ số) / Σ hệ số các cột đã có điểm (15 phút ×1, 1 tiết ×2, giữa kỳ ×2, cuối kỳ ×3). TB học kỳ = trung bình cộng TB các môn. Xếp loại: Xuất sắc ≥ 9.0, Giỏi ≥ 8.0, Khá ≥ 6.5, Trung bình ≥ 5.0, Yếu ≥ 3.5, còn lại Kém.
+
+## Chạy bằng Docker (docker compose)
+
+Cần cài **Docker Desktop**. Hướng dẫn từng bước cho Windows (cài Docker, cấu hình, xử lý lỗi): **[HUONG_DAN_DOCKER.md](HUONG_DAN_DOCKER.md)**.
+
+```powershell
+# Tại thư mục gốc project (thư mục có docker-compose.yml)
+Copy-Item backend\.env.example backend\.env   # lần đầu, rồi điền JWT_SECRET, VNPAY_*, MAIL_*, GOOGLE_* nếu có
+docker compose up -d --build                    # lần đầu mất 5-10 phút để tải và build
+docker compose ps                               # đợi cả 3 dịch vụ "Up", mysql "(healthy)"
+```
+
+Mở `http://localhost:5173`, đăng nhập `admin` / `123456`.
+
+| Dịch vụ | Địa chỉ trên máy | Ghi chú |
+| --- | --- | --- |
+| `frontend` (nginx) | http://localhost:5173 | Cùng cổng với `npm run dev`, nên `VNPAY_RETURN_URL`, `FRONTEND_URL` và redirect URI Google giữ nguyên |
+| `backend` (Spring Boot) | http://localhost:8080 | Đọc `backend/.env`; riêng DB, `FRONTEND_URL`, `SEMESTER_NAME` do `docker-compose.yml` đặt |
+| `mysql` (MySQL 8.0) | `localhost:3307`, user `root`, mật khẩu `qlhs123` | Lần đầu tự chạy `schema.sql` + `seed.sql`. Dữ liệu giữ trong volume `qlhs_mysql-data` |
+
+Lệnh hay dùng: `docker compose logs -f backend` (xem log), `docker compose down` (dừng, giữ dữ liệu), `docker compose down -v` (dừng và **xóa DB**, lần sau nạp lại dữ liệu mẫu), `docker compose up -d --build backend` (build lại sau khi sửa code backend).
+
+Không chạy song song với cách 2: cổng 5173 và 8080 sẽ bị trùng.
 
 ## Chạy nhanh (Windows PowerShell)
 
@@ -83,7 +113,9 @@ Các Gmail trên là Test user của dự án trên Google Cloud. Muốn thêm n
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Không | Bật nút Đăng nhập Google. Redirect URI: `http://localhost:8080/login/oauth2/code/google`. Để thử, vào Admin › Tài khoản sửa email của một tài khoản thành Gmail của bạn |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | Không | Gmail + App Password 16 ký tự để gửi email. Để trống thì bỏ qua email, link quên mật khẩu in ra log |
 | `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` | Có khi dùng VNPay | Nhận qua email khi đăng ký sandbox VNPay (xem mục Thử thanh toán VNPay) |
-| `FRONTEND_URL`, `SEMESTER_NAME` | Không | Địa chỉ frontend (CORS, link trong email) và tên học kỳ hiển thị |
+| `FRONTEND_URL`, `SEMESTER_NAME` | Không | Địa chỉ frontend (CORS, link trong email) và tên học kỳ hiển thị. `.env` được đọc theo bảng mã ISO-8859-1, nên nếu đặt `SEMESTER_NAME` có dấu thì phải viết dạng `\uXXXX` (xem `.env.example`), hoặc bỏ trống để dùng mặc định |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Không | Bật nhận xét học lực bằng AI (Spring AI + Gemini, miễn phí). Để trống thì AI tắt. Xem [HUONG_DAN_AI.md](HUONG_DAN_AI.md) |
+| `AI_MAX_PER_MINUTE`, `AI_MAX_PER_DAY` | Không | Chống lạm dụng AI: số nhận xét mới mỗi GVCN/phút (mặc định 10), tổng số lần gọi AI/ngày (mặc định 200) |
 | `DEFAULT_PASSWORD` | Không | Mật khẩu ban đầu backend đặt cho tài khoản mẫu chưa có mật khẩu (mặc định `123456`) |
 
 Frontend đọc `VITE_API_URL` trong `frontend/.env` (mặc định `http://localhost:8080/api`).
@@ -104,7 +136,35 @@ backend/src/main/java/com/school/management
 
 Phân quyền 2 lớp: `SecurityConfig` chặn theo đường dẫn (`/api/admin/**` chỉ ADMIN...), còn service kiểm tra dữ liệu (GVCN chỉ lớp mình, phụ huynh chỉ con mình).
 
-Chạy unit test: `cd backend; .\mvnw.cmd test` (công thức điểm, chữ ký VNPay, JWT).
+## Kiểm thử tự động (Spring Test)
+
+Có **89 test**, chạy không cần MySQL, Gmail, VNPay hay Gemini (chỉ cần JDK 17; không chạy trong Docker).
+
+```powershell
+cd backend
+.\mvnw.cmd clean test                       # chạy toàn bộ
+.\mvnw.cmd test "-Dtest=*ControllerTest"    # chỉ test tầng web
+.\mvnw.cmd test "-Dtest=*RepositoryTest"    # chỉ test tầng dữ liệu
+.\mvnw.cmd test "-Dtest=AuthControllerTest" # một lớp test
+```
+
+Kết quả đúng: `Tests run: 89, Failures: 0, Errors: 0, Skipped: 0` và `BUILD SUCCESS`. Báo cáo từng lớp nằm trong `backend/target/surefire-reports/`. Trong IntelliJ: chuột phải thư mục `backend/src/test/java` › **Run 'All Tests'**.
+
+| Loại | Công cụ | Lớp test | Kiểm tra gì |
+| --- | --- | --- | --- |
+| Unit test | JUnit 5 + Mockito | `ScoreCalculatorTest`, `VnpaySignerTest`, `JwtServiceTest`, `AiCommentServiceTest`, `AiRateLimiterTest`, `AiEnvironmentPostProcessorTest` | Công thức điểm và xếp loại, chữ ký HMAC-SHA512 của VNPay, tạo/đọc JWT, nhận xét AI (AI giả lập: dữ liệu gửi đi ẩn danh, cache, giới hạn tần suất, lỗi thì bỏ qua, không có key thì tắt) |
+| Test tầng web | `@WebMvcTest` + MockMvc + Mockito | `AuthControllerTest`, `SubjectControllerTest`, `TeacherScoreControllerTest`, `PaymentControllerTest` | Gọi API thật qua bộ lọc JWT và `SecurityConfig`: 401 khi chưa đăng nhập, 403 khi sai vai trò, `@Valid` trả 400, lỗi JSON tiếng Việt, IPN VNPay công khai, GVCN chỉ thao tác lớp mình, API nhận xét AI chỉ cho GVCN và trả 429 khi vượt giới hạn |
+| Test tầng dữ liệu | `@DataJpaTest` + H2 trong bộ nhớ | `UserRepositoryTest`, `PaymentRepositoryTest`, `ScoreRepositoryTest` | Truy vấn Spring Data JPA: đăng nhập bằng username/email, hủy giao dịch treo (`expirePending`), điểm theo lớp/môn |
+
+Cách hoạt động: test tầng web chỉ nạp controller cần test cùng cấu hình bảo mật thật; tầng service được thay bằng mock (`@MockitoBean`). `WebMvcTestBase` tạo token giả cho từng vai trò (`as(RoleCode.ADMIN)`...). Test tầng dữ liệu dùng H2 thay MySQL, Hibernate tự tạo bảng, mỗi test tự rollback.
+
+## Nhận xét học lực bằng AI (Spring AI + Google Gemini)
+
+GVCN mở phiếu điểm của một học sinh, bấm **Tạo nhận xét**, AI viết 3 đến 5 câu nhận xét từ điểm các môn, TB và xếp loại. Khi **Gửi phụ huynh** có thể tick **Kèm nhận xét AI** để chèn nhận xét vào email.
+
+- Cài đặt: lấy key miễn phí ở https://aistudio.google.com, điền `GEMINI_API_KEY` vào `backend/.env`, khởi động lại backend. Chi tiết: **[HUONG_DAN_AI.md](HUONG_DAN_AI.md)**.
+- Code: `service/AiCommentService` (gọi `ChatClient` của Spring AI), `service/AiRateLimiter`, `config/AiEnvironmentPostProcessor` (không có key thì tắt AI), API `POST /api/teacher/scores/students/{id}/ai-comment`.
+- Chống lạm dụng: chỉ GVCN đã đăng nhập, chỉ học sinh lớp mình; giới hạn số lần gọi theo phút/ngày; lưu tạm kết quả theo bảng điểm (điểm không đổi thì không gọi lại); chỉ gửi **số liệu ẩn danh** (không tên, mã học sinh); kết quả được escape HTML khi chèn vào email; AI lỗi thì email vẫn gửi.
 
 ## Thử thanh toán VNPay (sandbox)
 

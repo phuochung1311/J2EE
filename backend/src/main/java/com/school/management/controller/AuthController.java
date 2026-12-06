@@ -2,6 +2,7 @@ package com.school.management.controller;
 
 import com.school.management.config.AppProperties;
 import com.school.management.dto.auth.*;
+import com.school.management.service.AiCommentService;
 import com.school.management.service.AuthService;
 import com.school.management.service.PasswordResetService;
 
@@ -19,10 +20,11 @@ public class AuthController {
     private final AuthService authService;
     private final AppProperties props;
     private final PasswordResetService passwordResetService;
+    private final AiCommentService aiCommentService;
 
     @GetMapping("/info")
     public AppInfo info() {
-        return new AppInfo(props.semesterName(), props.googleLoginEnabled());
+        return new AppInfo(props.semesterName(), props.googleLoginEnabled(), aiCommentService.isEnabled());
     }
 
     @PostMapping("/login")

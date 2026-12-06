@@ -28,6 +28,18 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB
+  # Spring AI + Google Gemini (Gemini Developer API). GEMINI_API_KEY trống thì AI tự tắt (AiEnvironmentPostProcessor)
+  ai:
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+            temperature: 0.4          # thấp: câu chữ ổn định, ít "sáng tạo"
+            max-output-tokens: 1024   # giới hạn độ dài trả về (gồm cả phần "suy nghĩ" của model)
+    retry:
+      max-attempts: 2               # lỗi thì thử lại 1 lần, không thử lặp nhiều lần làm tốn hạn mức
 
 server:
   port: ${SERVER_PORT:8080}
@@ -43,6 +55,11 @@ app:
   jwt:
     secret: ${JWT_SECRET:doi-chuoi-nay-trong-file-env-it-nhat-32-ky-tu-ngau-nhien}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:480}
+  # Chống lạm dụng AI: mỗi GVCN tối đa AI_MAX_PER_MINUTE lần/phút, cả hệ thống AI_MAX_PER_DAY lần/ngày
+  ai:
+    max-per-minute: ${AI_MAX_PER_MINUTE:10}
+    max-per-day: ${AI_MAX_PER_DAY:200}
+    timeout-seconds: ${AI_TIMEOUT_SECONDS:20}
   vnpay:
     pay-url: ${VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
     tmn-code: ${VNPAY_TMN_CODE:}

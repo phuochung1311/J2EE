@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { App, Button, Card, Result, Segmented, Select, Space } from 'antd'
+import { App, Button, Card, Checkbox, Result, Segmented, Select, Space, Typography } from 'antd'
 import { DownloadOutlined, MailOutlined } from '@ant-design/icons'
 import PageHeader from '../../components/PageHeader'
 import ScoreSheet from '../../components/score/ScoreSheet'
@@ -8,6 +8,7 @@ import StudentReportDrawer from '../../components/score/StudentReportDrawer'
 import { teacherScoresApi } from '../../api/teacher'
 import { subjectsApi } from '../../api/admin'
 import { downloadFile, errorMessage } from '../../api/client'
+import { authApi } from '../../api/auth'
 
 export default function TeacherScoresPage() {
   const { message, modal } = App.useApp()
@@ -20,6 +21,12 @@ export default function TeacherScoresPage() {
   const [noClass, setNoClass] = useState(null)
   const [viewing, setViewing] = useState(null)
   const [dirty, setDirty] = useState(false)
+  const [aiEnabled, setAiEnabled] = useState(false)
+
+  // Máy chủ đã cấu hình GEMINI_API_KEY thì mới hiện chức năng nhận xét AI
+  useEffect(() => {
+    authApi.info().then((i) => setAiEnabled(!!i.aiEnabled)).catch(() => {})
+  }, [])
 
   useEffect(() => {
     subjectsApi.active().then((list) => {
@@ -71,22 +78,38 @@ export default function TeacherScoresPage() {
     }
   }
 
-  const sendEmail = () => modal.confirm({
-    title: 'Gửi bảng điểm cho phụ huynh?',
-    content: 'Mỗi phụ huynh đã liên kết sẽ nhận email kết quả học tập (điểm từng môn, TB học kỳ, xếp loại) của con. Hãy chắc chắn điểm đã được lưu đầy đủ.',
-    okText: 'Gửi email', cancelText: 'Hủy',
-    onOk: async () => {
-      try {
-        const r = await teacherScoresApi.sendEmail([])
-        modal.success({
-          title: `Đã gửi ${r.emailsSent} email`,
-          content: `${r.students} học sinh đang học${r.noParent ? `, ${r.noParent} em chưa liên kết phụ huynh` : ''}${r.failed ? `, ${r.failed} email gửi lỗi` : ''}.`,
-        })
-      } catch (e) {
-        message.error(errorMessage(e))
-      }
-    },
-  })
+  const sendEmail = () => {
+    let withAi = false
+    modal.confirm({
+      title: 'Gửi bảng điểm cho phụ huynh?',
+      content: (
+        <Space direction="vertical">
+          <span>Mỗi phụ huynh đã liên kết sẽ nhận email kết quả học tập (điểm từng môn, TB học kỳ, xếp loại) của con. Hãy chắc chắn điểm đã được lưu đầy đủ.</span>
+          {aiEnabled && (
+            <>
+              <Checkbox onChange={(e) => { withAi = e.target.checked }}>Kèm nhận xét AI</Checkbox>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Nhận xét đã tạo trong phiếu điểm được dùng lại. Mỗi phút tối đa khoảng 10 nhận xét mới; em nào không tạo kịp thì email vẫn gửi, chỉ thiếu nhận xét.
+              </Typography.Text>
+            </>
+          )}
+        </Space>
+      ),
+      okText: 'Gửi email', cancelText: 'Hủy',
+      onOk: async () => {
+        try {
+          const r = await teacherScoresApi.sendEmail([], withAi)
+          const ai = withAi ? ` Nhận xét AI: ${r.aiComments} em${r.aiMissing ? `, ${r.aiMissing} em chưa tạo được (giới hạn tần suất hoặc lỗi AI)` : ''}.` : ''
+          modal.success({
+            title: `Đã gửi ${r.emailsSent} email`,
+            content: `${r.students} học sinh đang học${r.noParent ? `, ${r.noParent} em chưa liên kết phụ huynh` : ''}${r.failed ? `, ${r.failed} email gửi lỗi` : ''}.${ai}`,
+          })
+        } catch (e) {
+          message.error(errorMessage(e))
+        }
+      },
+    })
+  }
 
   if (noClass) return <Result status="info" title="Chưa có lớp chủ nhiệm" subTitle={`${noClass}. Hãy liên hệ quản trị viên.`} />
 
@@ -111,7 +134,8 @@ export default function TeacherScoresPage() {
           ? <DirtyTracker sheet={sheet} loading={loading} onSave={save} onDirty={setDirty} onOpenStudent={setViewing} />
           : <ClassSummary summary={summary} loading={loading} onOpenStudent={setViewing} />}
       </Card>
-      <StudentReportDrawer studentId={viewing} loader={teacherScoresApi.student} onClose={() => setViewing(null)} />
+      <StudentReportDrawer studentId={viewing} loader={teacherScoresApi.student} onClose={() => setViewing(null)}
+        aiGenerate={aiEnabled ? teacherScoresApi.aiComment : undefined} />
     </>
   )
 }

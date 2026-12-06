@@ -13,7 +13,9 @@ export const teacherScoresApi = {
   save: (subjectId, entries) => client.put('/teacher/scores', { subjectId, entries }).then(d),
   summary: () => client.get('/teacher/scores/summary').then(d),
   student: (studentId) => client.get(`/teacher/scores/students/${studentId}`).then(d),
-  sendEmail: (studentIds) => client.post('/teacher/scores/send-email', { studentIds }).then(d),
+  sendEmail: (studentIds, includeAiComment = false) => client.post('/teacher/scores/send-email', { studentIds, includeAiComment }).then(d),
+  aiComment: (studentId, regenerate = false) =>
+    client.post(`/teacher/scores/students/${studentId}/ai-comment`, null, { params: { regenerate } }).then(d),
 }
 
 export const teacherFeesApi = {

@@ -57,7 +57,7 @@ public class MailTemplates {
     }
 
     /** Bảng điểm học kỳ gửi phụ huynh. */
-    public boolean sendScoreReport(User parent, StudentReportDto report, String teacherName) {
+    public boolean sendScoreReport(User parent, StudentReportDto report, String teacherName, String aiComment) {
         StringBuilder rows = new StringBuilder();
         for (var s : report.subjects()) {
             rows.append("<tr><td style=\"border:1px solid #e6e9f0\">").append(esc(s.subjectName())).append("</td>");
@@ -77,12 +77,27 @@ public class MailTemplates {
                 <p>Giáo viên chủ nhiệm %s gửi kết quả học tập <b>%s</b> của em <b>%s</b> (%s), lớp <b>%s</b>.</p>
                 <table cellpadding="6" style="border-collapse:collapse;font-size:13px">%s%s</table>
                 <p style="font-size:15px">Điểm TB học kỳ: <b>%s</b> · Xếp loại: <b>%s</b></p>
+                %s
                 <p>Xem chi tiết tại <a href="%s/parent/scores">trang Phụ huynh</a>.</p>
                 """.formatted(esc(parent.getFullName()), esc(teacherName), esc(report.semesterName()),
                 esc(st.fullName()), esc(st.studentCode()), esc(st.className()), head, rows,
                 avg(report.semesterAverage()), report.ranking() == null ? "Chưa đủ điểm" : esc(report.ranking()),
-                props.frontendUrl());
+                commentBlock(aiComment), props.frontendUrl());
         return mailService.send(parent.getEmail(), "Kết quả học tập của " + st.fullName(), wrap(body));
+    }
+
+    /** Nhận xét AI luôn được escape HTML: AI có trả về thẻ HTML/script thì cũng chỉ hiện như chữ thường. */
+    private static String commentBlock(String aiComment) {
+        if (aiComment == null || aiComment.isBlank()) {
+            return "";
+        }
+        return """
+                <div style="margin:12px 0;padding:10px 14px;background:#f6f8ff;border-left:4px solid #4f6bed">
+                  <div style="font-weight:600;margin-bottom:4px">Nhận xét của giáo viên chủ nhiệm</div>
+                  <div>%s</div>
+                  <div style="color:#8a93a6;font-size:12px;margin-top:6px">Nhận xét do AI (Google Gemini) gợi ý dựa trên điểm số học kỳ.</div>
+                </div>
+                """.formatted(esc(aiComment));
     }
 
     private static String avg(java.math.BigDecimal v) {

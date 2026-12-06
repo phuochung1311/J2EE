@@ -4,6 +4,7 @@
 --   ADMIN (giao vu), TEACHER (giao vien chu nhiem), PARENT (phu huynh)
 -- =====================================================================
 
+SET NAMES utf8mb4;
 DROP DATABASE IF EXISTS school_j2ee;
 CREATE DATABASE school_j2ee CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE school_j2ee;

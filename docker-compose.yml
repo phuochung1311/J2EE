@@ -1,0 +1,66 @@
+# Chạy toàn bộ hệ thống bằng Docker: MySQL + backend Spring Boot + frontend React (nginx).
+#   docker compose up -d --build
+# Mở http://localhost:5173 (cùng cổng với lúc chạy "npm run dev", nên VNPAY_RETURN_URL,
+# FRONTEND_URL và redirect URI của Google giữ nguyên, không phải sửa gì).
+# Hướng dẫn chi tiết: mục "Chạy bằng Docker" trong README.md.
+
+name: qlhs
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-qlhs123}
+      TZ: Asia/Ho_Chi_Minh
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    ports:
+      # Cổng 3307 trên máy để không đụng MySQL đang cài sẵn (3306)
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # Chỉ chạy lần đầu (khi volume còn trống): tạo bảng rồi nạp dữ liệu mẫu
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      # Dùng TCP (127.0.0.1) để chỉ "khỏe" khi đã nạp xong seed và MySQL mở cổng thật
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-qlhs123}"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # Dùng chung file backend/.env (JWT_SECRET, GOOGLE_*, MAIL_*, VNPAY_*...). Không có file thì vẫn chạy.
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      # Ghi đè phần kết nối DB: trong Docker, MySQL tên là "mysql" chứ không phải localhost
+      DB_URL: jdbc:mysql://mysql:3306/school_j2ee?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Ho_Chi_Minh
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-qlhs123}
+      FRONTEND_URL: http://localhost:5173
+      # Đặt ở đây (UTF-8) thay vì trong .env, vì .env viết dạng \uXXXX sẽ hiện nguyên văn trong Docker
+      SEMESTER_NAME: "Học kỳ 1 năm học 2025-2026"
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080/api
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
