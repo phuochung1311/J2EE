@@ -13,9 +13,11 @@ export const teacherScoresApi = {
   save: (subjectId, entries) => client.put('/teacher/scores', { subjectId, entries }).then(d),
   summary: () => client.get('/teacher/scores/summary').then(d),
   student: (studentId) => client.get(`/teacher/scores/students/${studentId}`).then(d),
-  sendEmail: (studentIds, includeAiComment = false) => client.post('/teacher/scores/send-email', { studentIds, includeAiComment }).then(d),
-  aiComment: (studentId, regenerate = false) =>
-    client.post(`/teacher/scores/students/${studentId}/ai-comment`, null, { params: { regenerate } }).then(d),
+  // comments: { studentId: nhận xét GVCN đã xem/sửa } - backend gửi nguyên văn
+  sendEmail: (studentIds, comments = {}) => client.post('/teacher/scores/send-email', { studentIds, comments }).then(d),
+  // lang bỏ trống = theo ngôn ngữ giao diện; khung gửi email dùng 'vi' vì email phụ huynh bằng tiếng Việt
+  aiComment: (studentId, regenerate = false, lang) =>
+    client.post(`/teacher/scores/students/${studentId}/ai-comment`, null, { params: { regenerate, lang } }).then(d),
 }
 
 export const teacherFeesApi = {

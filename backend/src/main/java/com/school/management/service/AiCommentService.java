@@ -17,7 +17,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -30,8 +29,8 @@ import java.util.stream.Collectors;
  *   <li>Cache theo học sinh + dấu vân tay bảng điểm: điểm không đổi thì không gọi AI lại.</li>
  *   <li>Giới hạn tần suất bằng {@link AiRateLimiter}, giới hạn thời gian chờ, kiểm tra kết quả.</li>
  *   <li>Không có GEMINI_API_KEY thì {@link #isEnabled()} = false, các chức năng khác vẫn chạy.</li>
- *   <li>Đa ngôn ngữ: trên màn hình GVCN, nhận xét viết theo ngôn ngữ giao diện (vi/en/ja);
- *       nhận xét kèm email gửi phụ huynh luôn là tiếng Việt.</li>
+ *   <li>Đa ngôn ngữ: phiếu điểm viết theo ngôn ngữ giao diện (vi/en/ja); khung gửi email xin bản tiếng Việt
+ *       (lang=vi), GVCN xem và sửa trước khi gửi.</li>
  * </ul>
  */
 @Slf4j
@@ -116,19 +115,6 @@ public class AiCommentService {
         }
         cache.put(key, comment);
         return new AiComment(comment, false);
-    }
-
-    /** Dùng khi gửi email hàng loạt (email tiếng Việt): lỗi gì cũng trả rỗng để email vẫn được gửi. */
-    public Optional<String> tryCommentFor(StudentReportDto report, Integer userId) {
-        if (!isEnabled()) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(commentFor(report, userId, false, "vi").comment());
-        } catch (ApiException e) {
-            log.warn("Bỏ qua nhận xét AI cho học sinh #{}: {}", report.student().id(), e.getMessage());
-            return Optional.empty();
-        }
     }
 
     private String callAi(StudentReportDto report, String lang) {

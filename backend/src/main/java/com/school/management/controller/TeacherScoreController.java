@@ -47,22 +47,29 @@ public class TeacherScoreController {
     /**
      * AI (Spring AI + Gemini) viết nhận xét học lực cho 1 học sinh lớp mình.
      * regenerate=true: bỏ qua nhận xét đã lưu tạm, viết lại.
+     * lang: vi/en/ja; bỏ trống = theo ngôn ngữ giao diện. Khung gửi email dùng lang=vi (email phụ huynh bằng tiếng Việt).
      */
     @PostMapping("/students/{studentId}/ai-comment")
     public AiCommentService.AiComment aiComment(@PathVariable Integer studentId,
-                                                @RequestParam(defaultValue = "false") boolean regenerate) {
+                                                @RequestParam(defaultValue = "false") boolean regenerate,
+                                                @RequestParam(required = false) String lang) {
         var report = scoreService.studentReport(studentService.findInMyClass(studentId).getId());
-        return aiCommentService.commentFor(report, CurrentUser.get().getId(), regenerate);
+        if (lang == null || lang.isBlank()) {
+            return aiCommentService.commentFor(report, CurrentUser.get().getId(), regenerate);
+        }
+        return aiCommentService.commentFor(report, CurrentUser.get().getId(), regenerate, lang);
     }
 
-    /** Gửi bảng điểm cho phụ huynh. Body rỗng hoặc studentIds rỗng = cả lớp. includeAiComment: kèm nhận xét AI. */
+    /**
+     * Gửi bảng điểm cho phụ huynh. Body rỗng hoặc studentIds rỗng = cả lớp.
+     * comments: nhận xét GVCN đã xem và sửa cho từng em (studentId -> nội dung), gửi đúng nguyên văn.
+     */
     @PostMapping("/send-email")
     public ScoreMailService.Result sendEmail(@RequestBody(required = false) SendScoresRequest req) {
-        return scoreMailService.sendToParents(req == null ? null : req.studentIds(),
-                req != null && Boolean.TRUE.equals(req.includeAiComment()));
+        return scoreMailService.sendToParents(req == null ? null : req.studentIds(), req == null ? null : req.comments());
     }
 
-    public record SendScoresRequest(java.util.List<Integer> studentIds, Boolean includeAiComment) {
+    public record SendScoresRequest(java.util.List<Integer> studentIds, java.util.Map<Integer, String> comments) {
     }
 
     @GetMapping("/export")

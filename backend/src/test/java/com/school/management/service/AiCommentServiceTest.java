@@ -119,14 +119,13 @@ class AiCommentServiceTest {
     }
 
     @Test
-    @DisplayName("AI lỗi: API báo 502; khi gửi email thì bỏ qua nhận xét, không làm hỏng việc gửi")
+    @DisplayName("AI lỗi: API báo 502")
     void aiErrorFallsBack() {
         when(chatClient.prompt().system(anyString()).user(anyString()).call().content()).thenThrow(new RuntimeException("network down"));
 
         assertThatThrownBy(() -> service.commentFor(report(1, "8"), 10, false))
                 .isInstanceOf(ApiException.class)
                 .extracting(e -> ((ApiException) e).getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
-        assertThat(service.tryCommentFor(report(1, "8"), 10)).isEmpty();
     }
 
     @Test
@@ -140,7 +139,7 @@ class AiCommentServiceTest {
     }
 
     @Test
-    @DisplayName("Không có GEMINI_API_KEY: AI tắt, API báo 503, gửi email vẫn chạy (không có nhận xét)")
+    @DisplayName("Không có GEMINI_API_KEY: AI tắt, API báo 503")
     void disabledWithoutKey() {
         var off = new AiCommentService(provider(null), new AiRateLimiter(new AiProperties(3, 100, 5)),
                 new AiProperties(3, 100, 5));
@@ -148,7 +147,6 @@ class AiCommentServiceTest {
         assertThat(off.isEnabled()).isFalse();
         assertThatThrownBy(() -> off.commentFor(report(1, "8"), 10, false))
                 .extracting(e -> ((ApiException) e).getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-        assertThat(off.tryCommentFor(report(1, "8"), 10)).isEmpty();
     }
 
     @Test
@@ -165,7 +163,7 @@ class AiCommentServiceTest {
     void emptyAnswerIsError() {
         aiAnswers("  ");
 
-        assertThat(service.tryCommentFor(report(1, "8"), 10)).isEmpty();
+        assertThatThrownBy(() -> service.commentFor(report(1, "8"), 10, false)).isInstanceOf(ApiException.class);
     }
 
     @Test
@@ -189,16 +187,17 @@ class AiCommentServiceTest {
     }
 
     @Test
-    @DisplayName("Đa ngôn ngữ: cache tách theo ngôn ngữ, email luôn dùng bản tiếng Việt")
+    @DisplayName("Đa ngôn ngữ: cache tách theo ngôn ngữ (bản tiếng Việt cho email không lẫn với bản tiếng Anh)")
     void cachePerLanguage() {
         aiAnswers("Nhận xét");
 
         service.commentFor(report(1, "8.5"), 10, false, "vi");
         var en = service.commentFor(report(1, "8.5"), 10, false, "en");
-        var viAgain = service.tryCommentFor(report(1, "8.5"), 10);
+        var viAgain = service.commentFor(report(1, "8.5"), 10, false, "vi");
 
         assertThat(en.fromCache()).isFalse();
-        assertThat(viAgain).contains("Nhận xét");
+        assertThat(viAgain.fromCache()).isTrue();
+        assertThat(viAgain.comment()).isEqualTo("Nhận xét");
         assertThat(AiCommentService.cacheKey(report(1, "8.5"), "en"))
                 .isNotEqualTo(AiCommentService.cacheKey(report(1, "8.5"), "vi"));
         verify(chatClient.prompt().system(anyString()).user(anyString()).call(), times(2)).content();

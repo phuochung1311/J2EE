@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { App, Button, Card, Checkbox, Result, Segmented, Select, Space, Typography } from 'antd'
+import { App, Button, Card, Result, Segmented, Select, Space } from 'antd'
 import { DownloadOutlined, MailOutlined } from '@ant-design/icons'
 import PageHeader from '../../components/PageHeader'
 import ScoreSheet from '../../components/score/ScoreSheet'
 import ClassSummary from '../../components/score/ClassSummary'
 import StudentReportDrawer from '../../components/score/StudentReportDrawer'
+import SendReportModal from '../../components/score/SendReportModal'
 import { teacherScoresApi } from '../../api/teacher'
 import { subjectsApi } from '../../api/admin'
 import { downloadFile, errorMessage } from '../../api/client'
@@ -24,6 +25,7 @@ export default function TeacherScoresPage() {
   const [viewing, setViewing] = useState(null)
   const [dirty, setDirty] = useState(false)
   const [aiEnabled, setAiEnabled] = useState(false)
+  const [sendOpen, setSendOpen] = useState(false)
 
   // Máy chủ đã cấu hình GEMINI_API_KEY thì mới hiện chức năng nhận xét AI
   useEffect(() => {
@@ -80,39 +82,6 @@ export default function TeacherScoresPage() {
     }
   }
 
-  const sendEmail = () => {
-    let withAi = false
-    modal.confirm({
-      title: t('teacherScores.sendTitle'),
-      content: (
-        <Space direction="vertical">
-          <span>{t('teacherScores.sendText')}</span>
-          {aiEnabled && (
-            <>
-              <Checkbox onChange={(e) => { withAi = e.target.checked }}>{t('teacherScores.withAi')}</Checkbox>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {t('teacherScores.withAiHint')}
-              </Typography.Text>
-            </>
-          )}
-        </Space>
-      ),
-      okText: t('teacherScores.sendEmail'), cancelText: t('common.cancel'),
-      onOk: async () => {
-        try {
-          const r = await teacherScoresApi.sendEmail([], withAi)
-          const ai = withAi ? ` ${t('teacherScores.aiResult', { count: r.aiComments })}${r.aiMissing ? ` ${t('teacherScores.aiMissing', { count: r.aiMissing })}` : ''}` : ''
-          modal.success({
-            title: t('teacherScores.sent', { count: r.emailsSent }),
-            content: `${t('teacherScores.sentStudents', { count: r.students })}${r.noParent ? ` ${t('teacherScores.sentNoParent', { count: r.noParent })}` : ''}${r.failed ? ` ${t('teacherScores.sentFailed', { count: r.failed })}` : ''}${ai}`,
-          })
-        } catch (e) {
-          message.error(errorMessage(e))
-        }
-      },
-    })
-  }
-
   if (noClass) return <Result status="info" title={t('dashboard.noClass')} subTitle={t('dashboard.noClassHint', { reason: noClass })} />
 
   return (
@@ -120,7 +89,7 @@ export default function TeacherScoresPage() {
       <PageHeader title={t('teacherScores.title', { name: sheet?.className || summary?.className || '' })}
         description={t('teacherScores.desc')}
         extra={<Space wrap>
-          <Button icon={<MailOutlined />} onClick={() => guard(sendEmail)}>{t('teacherScores.sendToParents')}</Button>
+          <Button icon={<MailOutlined />} onClick={() => guard(() => setSendOpen(true))}>{t('teacherScores.sendToParents')}</Button>
           <Button icon={<DownloadOutlined />} onClick={() => downloadFile('/teacher/scores/export', 'bang-diem.xlsx').catch((e) => message.error(errorMessage(e)))}>{t('common.exportExcel')}</Button>
         </Space>} />
       <Card>
@@ -136,6 +105,7 @@ export default function TeacherScoresPage() {
           ? <DirtyTracker sheet={sheet} loading={loading} onSave={save} onDirty={setDirty} onOpenStudent={setViewing} />
           : <ClassSummary summary={summary} loading={loading} onOpenStudent={setViewing} />}
       </Card>
+      <SendReportModal open={sendOpen} onClose={() => setSendOpen(false)} aiEnabled={aiEnabled} />
       <StudentReportDrawer studentId={viewing} loader={teacherScoresApi.student} onClose={() => setViewing(null)}
         aiGenerate={aiEnabled ? teacherScoresApi.aiComment : undefined} />
     </>

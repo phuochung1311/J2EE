@@ -260,5 +260,5 @@ Thử `SELECT COUNT(*) FROM students;` (ra 300), gõ `exit` để thoát.
 
 **Câu hỏi có thể gặp**
 - *Vì sao trình duyệt gọi thẳng `localhost:8080` chứ không qua nginx?* Để giữ nguyên luồng đăng nhập Google (redirect URI ở cổng 8080) và cấu hình CORS sẵn có. Khi deploy lên cloud chỉ cần đổi `VITE_API_URL` lúc build.
-- *Test có chạy trong Docker không?* Không. Build image dùng `-DskipTests` cho nhanh; test chạy riêng bằng `.\mvnw.cmd test` (118 test, xem README).
+- *Test có chạy trong Docker không?* Không. Build image dùng `-DskipTests` cho nhanh; test chạy riêng bằng `.\mvnw.cmd test` (116 test, xem README).
 - *IPN VNPay có chạy trong Docker không?* Chưa, vì backend vẫn chỉ ở `localhost`, VNPay không gọi vào được. Kết quả thanh toán vẫn được ghi nhận qua trang `/payment/vnpay-result`. IPN sẽ chạy khi deploy lên cloud (bước 4).

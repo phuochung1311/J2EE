@@ -51,7 +51,7 @@ Frontend cũng phải build lại nếu chạy bằng Docker: `docker compose up
 1. Đăng nhập `gv01` / `123456`, vào **Nhập điểm** › tab **Tổng hợp & xếp loại**.
 2. Bấm tên một học sinh để mở **Kết quả học tập**. Kéo xuống cuối có khung **Nhận xét (AI gợi ý)**. Bấm **Tạo nhận xét**, đợi 1 đến 5 giây.
 3. Bấm **Tạo lại** nếu muốn AI viết lại. Mở lại học sinh đã tạo thì nhận xét có nhãn "Đã tạo trước đó" (lấy từ bộ nhớ tạm, không gọi AI nữa, trừ khi điểm đã thay đổi).
-4. Bấm **Gửi phụ huynh**, tick **Kèm nhận xét AI**, rồi bấm **Gửi email** (cần đã cấu hình `MAIL_USERNAME` / `MAIL_PASSWORD`). Email có thêm khung "Nhận xét của giáo viên chủ nhiệm". Hộp thoại kết quả báo bao nhiêu em có nhận xét.
+4. Bấm **Gửi phụ huynh**, tick **Kèm nhận xét của GVCN**. Hiện bảng các em đang học, mỗi em một ô nhận xét (tiếng Việt). Bấm nút robot ở từng dòng hoặc **AI viết cho các em còn trống** để AI viết nháp, rồi **sửa trực tiếp** trong ô; em nào để trống thì email không có phần nhận xét. Bấm **Gửi email** (cần đã cấu hình `MAIL_USERNAME` / `MAIL_PASSWORD`): email có khung "Nhận xét của giáo viên chủ nhiệm" với **đúng nội dung trong ô**. Nếu vượt giới hạn số lần AI mỗi phút thì việc viết hàng loạt dừng lại, đợi 1 phút rồi bấm tiếp.
 
 Gợi ý khi demo: tạo nhận xét trước cho vài em trong phiếu điểm, sau đó mới gửi email. Những em đã tạo sẽ được dùng lại ngay, không tốn lượt gọi AI.
 
@@ -70,4 +70,4 @@ Gợi ý khi demo: tạo nhận xét trước cho vài em trong phiếu điểm,
 
 ## 6. Kiểm thử
 
-`cd backend; .\mvnw.cmd clean test`: **118 test**, trong đó các test AI (`AiCommentServiceTest`, `AiRateLimiterTest`, `AiEnvironmentPostProcessorTest`, các test AI trong `TeacherScoreControllerTest`) dùng **AI giả lập (Mockito)**. Vì vậy test **không gọi Gemini thật**, không cần key và không tốn hạn mức.
+`cd backend; .\mvnw.cmd clean test`: **116 test**, trong đó các test AI (`AiCommentServiceTest`, `AiRateLimiterTest`, `AiEnvironmentPostProcessorTest`, các test AI trong `TeacherScoreControllerTest`) dùng **AI giả lập (Mockito)**. Vì vậy test **không gọi Gemini thật**, không cần key và không tốn hạn mức.

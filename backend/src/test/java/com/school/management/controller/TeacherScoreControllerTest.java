@@ -22,6 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.any;
@@ -124,7 +125,7 @@ class TeacherScoreControllerTest extends WebMvcTestBase {
     @Test
     @DisplayName("Gửi bảng điểm không kèm body = gửi cả lớp")
     void sendEmailWholeClass() throws Exception {
-        when(scoreMailService.sendToParents(isNull(), eq(false))).thenReturn(new ScoreMailService.Result(30, 28, 2, 0, 0, 0));
+        when(scoreMailService.sendToParents(isNull(), isNull())).thenReturn(new ScoreMailService.Result(30, 28, 2, 0, 0));
 
         mvc.perform(post("/api/teacher/scores/send-email").with(as(RoleCode.TEACHER)))
                 .andExpect(status().isOk())
@@ -134,17 +135,30 @@ class TeacherScoreControllerTest extends WebMvcTestBase {
     }
 
     @Test
-    @DisplayName("Gửi bảng điểm cho một số học sinh được chọn")
+    @DisplayName("Gửi bảng điểm cho học sinh được chọn, kèm nhận xét GVCN đã sửa (gửi nguyên văn)")
     void sendEmailSelected() throws Exception {
-        when(scoreMailService.sendToParents(List.of(7, 8), true)).thenReturn(new ScoreMailService.Result(2, 2, 0, 0, 1, 1));
+        when(scoreMailService.sendToParents(List.of(7, 8), Map.of(7, "Em học tốt môn Toán."))).thenReturn(new ScoreMailService.Result(2, 2, 0, 0, 1));
 
         mvc.perform(post("/api/teacher/scores/send-email").with(as(RoleCode.TEACHER))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"studentIds\":[7,8],\"includeAiComment\":true}"))
+                        .content("{\"studentIds\":[7,8],\"comments\":{\"7\":\"Em học tốt môn Toán.\"}}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailsSent").value(2))
-                .andExpect(jsonPath("$.aiComments").value(1))
-                .andExpect(jsonPath("$.aiMissing").value(1));
+                .andExpect(jsonPath("$.comments").value(1));
+    }
+
+    @Test
+    @DisplayName("Khung gửi email xin nhận xét AI bằng tiếng Việt (lang=vi) dù giao diện đang tiếng Nhật")
+    void aiCommentVietnameseForEmail() throws Exception {
+        when(studentService.findInMyClass(7)).thenReturn(Student.builder().id(7).build());
+        var r = report(7);
+        when(scoreService.studentReport(7)).thenReturn(r);
+        when(aiCommentService.commentFor(r, TEACHER_ID, false, "vi")).thenReturn(new AiCommentService.AiComment("Em học tốt.", false));
+
+        mvc.perform(post("/api/teacher/scores/students/7/ai-comment").param("lang", "vi")
+                        .header("Accept-Language", "ja").with(as(RoleCode.TEACHER)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.comment").value("Em học tốt."));
     }
 
     // ---------- Nhận xét AI (Spring AI) ----------
