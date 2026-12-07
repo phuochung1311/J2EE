@@ -3,10 +3,12 @@ import { Alert, App, Button, List, Modal, Space, Typography, Upload } from 'antd
 import { DownloadOutlined, InboxOutlined } from '@ant-design/icons'
 import { studentsApi } from '../../api/admin'
 import { downloadFile, errorMessage } from '../../api/client'
+import { useTranslation } from 'react-i18next'
 
 /** Nhập danh sách học sinh từ file Excel theo mẫu. */
 export default function ImportStudentsModal({ open, onClose, onImported }) {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [file, setFile] = useState(null)
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
@@ -34,34 +36,34 @@ export default function ImportStudentsModal({ open, onClose, onImported }) {
     .catch((e) => message.error(errorMessage(e)))
 
   return (
-    <Modal title="Nhập học sinh từ Excel" open={open} onCancel={close} width={600} destroyOnHidden
+    <Modal title={t('import.title')} open={open} onCancel={close} width={600} destroyOnHidden
       footer={result
-        ? <Button type="primary" onClick={close}>Xong</Button>
+        ? <Button type="primary" onClick={close}>{t('import.done')}</Button>
         : <Space>
-          <Button onClick={close}>Hủy</Button>
-          <Button type="primary" disabled={!file} loading={loading} onClick={submit}>Nhập dữ liệu</Button>
+          <Button onClick={close}>{t('common.cancel')}</Button>
+          <Button type="primary" disabled={!file} loading={loading} onClick={submit}>{t('import.submit')}</Button>
         </Space>}>
       {!result ? (
         <Space direction="vertical" style={{ width: '100%' }} size="middle">
           <Typography.Paragraph style={{ margin: 0 }}>
-            Tải file mẫu, điền mỗi học sinh một dòng rồi chọn file để nhập. Cột <b>Lớp</b> ghi tên lớp đã có (ví dụ 10A1).
+            {t('import.hint')}
           </Typography.Paragraph>
-          <Button icon={<DownloadOutlined />} onClick={template}>Tải file mẫu (.xlsx)</Button>
+          <Button icon={<DownloadOutlined />} onClick={template}>{t('import.template')}</Button>
           <Upload.Dragger accept=".xlsx" maxCount={1} beforeUpload={(f) => { setFile(f); return false }}
             onRemove={() => setFile(null)} fileList={file ? [{ uid: '1', name: file.name, status: 'done' }] : []}>
             <p className="ant-upload-drag-icon"><InboxOutlined /></p>
-            <p className="ant-upload-text">Kéo thả hoặc bấm để chọn file Excel</p>
-            <p className="ant-upload-hint">Chỉ nhận file .xlsx, tối đa 2000 dòng</p>
+            <p className="ant-upload-text">{t('import.drop')}</p>
+            <p className="ant-upload-hint">{t('import.limit')}</p>
           </Upload.Dragger>
         </Space>
       ) : (
         <Space direction="vertical" style={{ width: '100%' }} size="middle">
           <Alert type={result.errors.length ? 'warning' : 'success'} showIcon
-            message={`Đã thêm ${result.created}/${result.totalRows} học sinh`}
-            description={result.errors.length ? `${result.errors.length} dòng bị bỏ qua do lỗi, xem chi tiết bên dưới.` : null} />
+            message={t('import.result', { created: result.created, total: result.totalRows })}
+            description={result.errors.length ? t('import.skipped', { count: result.errors.length }) : null} />
           {result.errors.length > 0 && (
             <List size="small" bordered style={{ maxHeight: 280, overflow: 'auto' }} dataSource={result.errors}
-              renderItem={(e) => <List.Item><Typography.Text strong>Dòng {e.row}:</Typography.Text>&nbsp;{e.message}</List.Item>} />
+              renderItem={(e) => <List.Item><Typography.Text strong>{t('import.row', { row: e.row })}</Typography.Text>&nbsp;{e.message}</List.Item>} />
           )}
         </Space>
       )}

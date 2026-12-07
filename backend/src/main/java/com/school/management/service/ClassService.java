@@ -53,7 +53,7 @@ public class ClassService {
     public ClassDto create(ClassRequest req) {
         String name = req.name().trim().toUpperCase();
         if (classRepository.existsByNameIgnoreCase(name)) {
-            throw ApiException.conflict("Lớp " + name + " đã tồn tại");
+            throw ApiException.conflict("class.exists", name);
         }
         checkGrade(name, req.gradeLevel());
         SchoolClass c = SchoolClass.builder().name(name).gradeLevel(req.gradeLevel())
@@ -66,7 +66,7 @@ public class ClassService {
         SchoolClass c = find(id);
         String name = req.name().trim().toUpperCase();
         if (!c.getName().equalsIgnoreCase(name) && classRepository.existsByNameIgnoreCase(name)) {
-            throw ApiException.conflict("Lớp " + name + " đã tồn tại");
+            throw ApiException.conflict("class.exists", name);
         }
         checkGrade(name, req.gradeLevel());
         c.setName(name);
@@ -80,11 +80,10 @@ public class ClassService {
         SchoolClass c = find(id);
         long count = studentRepository.countBySchoolClass_Id(id);
         if (count > 0) {
-            throw ApiException.conflict("Lớp " + c.getName() + " còn " + count
-                    + " học sinh. Hãy chuyển học sinh sang lớp khác trước khi xóa.");
+            throw ApiException.conflict("class.hasStudents", c.getName(), count);
         }
         if (feeRepository.existsBySchoolClass_Id(id)) {
-            throw ApiException.conflict("Lớp " + c.getName() + " đang có khoản thu riêng nên không xóa được.");
+            throw ApiException.conflict("class.hasFees", c.getName());
         }
         classRepository.delete(c);
     }
@@ -96,7 +95,7 @@ public class ClassService {
         Set<Integer> ids = new LinkedHashSet<>(req.studentIds());
         var students = studentRepository.findAllById(ids);
         if (students.size() != ids.size()) {
-            throw ApiException.badRequest("Có học sinh không tồn tại trong danh sách");
+            throw ApiException.badRequest("class.someStudentsMissing");
         }
         students.forEach(s -> s.setSchoolClass(c));
         return detail(id);
@@ -107,9 +106,9 @@ public class ClassService {
     public ClassDetailDto removeStudent(Integer id, Integer studentId) {
         find(id);
         Student s = studentRepository.findById(studentId)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy học sinh"));
+                .orElseThrow(() -> ApiException.notFound("student.notFound"));
         if (s.getSchoolClass() == null || !s.getSchoolClass().getId().equals(id)) {
-            throw ApiException.badRequest("Học sinh " + s.getFullName() + " không thuộc lớp này");
+            throw ApiException.badRequest("class.studentNotInClass", s.getFullName());
         }
         s.setSchoolClass(null);
         return detail(id);
@@ -136,29 +135,28 @@ public class ClassService {
             return null;
         }
         User t = userRepository.findById(teacherId)
-                .orElseThrow(() -> ApiException.badRequest("Giáo viên không tồn tại"));
+                .orElseThrow(() -> ApiException.badRequest("class.teacherMissing"));
         if (t.getRoleCode() != RoleCode.TEACHER) {
-            throw ApiException.badRequest(t.getFullName() + " không phải tài khoản giáo viên");
+            throw ApiException.badRequest("class.notTeacher", t.getFullName());
         }
         if (!t.isEnabled()) {
-            throw ApiException.badRequest("Tài khoản của " + t.getFullName() + " đang bị khóa");
+            throw ApiException.badRequest("class.teacherLocked", t.getFullName());
         }
         classRepository.findByHomeroomTeacher_Id(teacherId)
                 .filter(other -> !other.getId().equals(classId))
                 .ifPresent(other -> {
-                    throw ApiException.conflict(t.getFullName() + " đang chủ nhiệm lớp " + other.getName()
-                            + ". Mỗi giáo viên chỉ chủ nhiệm 1 lớp.");
+                    throw ApiException.conflict("class.teacherBusy", t.getFullName(), other.getName());
                 });
         return t;
     }
 
     private static void checkGrade(String name, int grade) {
         if (!name.startsWith(String.valueOf(grade))) {
-            throw ApiException.badRequest("Tên lớp " + name + " không khớp với khối " + grade);
+            throw ApiException.badRequest("class.gradeMismatch", name, grade);
         }
     }
 
     private SchoolClass find(Integer id) {
-        return classRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy lớp"));
+        return classRepository.findById(id).orElseThrow(() -> ApiException.notFound("class.notFound"));
     }
 }

@@ -2,6 +2,7 @@ package com.school.management.controller;
 
 import com.school.management.config.AppProperties;
 import com.school.management.dto.auth.*;
+import com.school.management.i18n.Messages;
 import com.school.management.service.AiCommentService;
 import com.school.management.service.AuthService;
 import com.school.management.service.PasswordResetService;
@@ -42,8 +43,7 @@ public class AuthController {
     @PostMapping("/forgot-password")
     public Map<String, String> forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
         passwordResetService.requestReset(req.email());
-        return Map.of("message", "Nếu email có trong hệ thống, link đặt lại mật khẩu đã được gửi. Link có hiệu lực "
-                + PasswordResetService.EXPIRE_MINUTES + " phút.");
+        return Map.of("message", Messages.get("auth.forgotSent", PasswordResetService.EXPIRE_MINUTES));
     }
 
     @PostMapping("/reset-password")

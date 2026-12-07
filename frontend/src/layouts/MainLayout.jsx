@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Layout, Menu, Avatar, Dropdown, Typography, Tag, Grid, Drawer, Button, Space } from 'antd'
 import { LogoutOutlined, UserOutlined, LockOutlined, MenuOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../contexts/AuthContext'
+import LanguageSwitcher from '../components/LanguageSwitcher'
 import { authApi } from '../api/auth'
 import { MENUS } from './menu'
 import { ROLE_LABELS, ROLE_COLORS } from '../utils/labels'
@@ -11,12 +13,13 @@ import './MainLayout.css'
 const { Header, Sider, Content } = Layout
 
 function Brand() {
+  const { t } = useTranslation()
   return (
     <div className="brand">
       <div className="brand-mark">HS</div>
       <div>
-        <div className="brand-title">Quản lý học sinh</div>
-        <div className="brand-sub">THPT · Sổ điểm điện tử</div>
+        <div className="brand-title">{t('common.appName')}</div>
+        <div className="brand-sub">{t('common.appTagline')}</div>
       </div>
     </div>
   )
@@ -24,6 +27,7 @@ function Brand() {
 
 export default function MainLayout() {
   const { user, role, me, logout } = useAuth()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const screens = Grid.useBreakpoint()
@@ -34,7 +38,7 @@ export default function MainLayout() {
     authApi.info().then((i) => setSemester(i.semesterName)).catch(() => {})
   }, [])
 
-  const items = MENUS[role] || []
+  const items = (MENUS[role] || []).map(({ labelKey, ...i }) => ({ ...i, label: t(labelKey) }))
   const selected = items
     .map((i) => i.key)
     .filter((k) => (k === '/' ? location.pathname === '/' : location.pathname.startsWith(k)))
@@ -47,10 +51,10 @@ export default function MainLayout() {
 
   const userMenu = {
     items: [
-      { key: '/profile', icon: <UserOutlined />, label: 'Thông tin cá nhân' },
-      { key: '/profile?tab=password', icon: <LockOutlined />, label: 'Đổi mật khẩu' },
+      { key: '/profile', icon: <UserOutlined />, label: t('profile.info') },
+      { key: '/profile?tab=password', icon: <LockOutlined />, label: t('profile.changePassword') },
       { type: 'divider' },
-      { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', danger: true },
+      { key: 'logout', icon: <LogoutOutlined />, label: t('auth.logout'), danger: true },
     ],
     onClick: async ({ key }) => {
       if (key === 'logout') {
@@ -82,19 +86,22 @@ export default function MainLayout() {
           <Space>
             {isMobile && <Button type="text" icon={<MenuOutlined />} onClick={() => setDrawer(true)} />}
             {semester && <Tag color="geekblue" className="semester-tag">{semester}</Tag>}
-            {me?.homeroomClassName && <Tag color="blue">Chủ nhiệm {me.homeroomClassName}</Tag>}
+            {me?.homeroomClassName && <Tag color="blue">{t('layout.homeroomOf', { name: me.homeroomClassName })}</Tag>}
           </Space>
-          <Dropdown menu={userMenu} trigger={['click']} placement="bottomRight">
-            <Space className="user-chip">
-              <Avatar src={user?.avatarUrl} icon={<UserOutlined />} />
-              {!isMobile && (
-                <div className="user-chip-text">
-                  <Typography.Text strong>{user?.fullName}</Typography.Text>
-                  <Tag color={ROLE_COLORS[role]} bordered={false}>{ROLE_LABELS[role]}</Tag>
-                </div>
-              )}
-            </Space>
-          </Dropdown>
+          <Space size={4}>
+            <LanguageSwitcher compact={isMobile} />
+            <Dropdown menu={userMenu} trigger={['click']} placement="bottomRight">
+              <Space className="user-chip">
+                <Avatar src={user?.avatarUrl} icon={<UserOutlined />} />
+                {!isMobile && (
+                  <div className="user-chip-text">
+                    <Typography.Text strong>{user?.fullName}</Typography.Text>
+                    <Tag color={ROLE_COLORS[role]} bordered={false}>{ROLE_LABELS[role]}</Tag>
+                  </div>
+                )}
+              </Space>
+            </Dropdown>
+          </Space>
         </Header>
         <Content className="app-content">
           <Outlet />

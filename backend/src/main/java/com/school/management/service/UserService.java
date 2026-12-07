@@ -61,13 +61,13 @@ public class UserService {
         String username = req.username().trim();
         String email = req.email().trim().toLowerCase();
         if (userRepository.existsByUsername(username)) {
-            throw ApiException.conflict("Tên đăng nhập '" + username + "' đã tồn tại");
+            throw ApiException.conflict("user.usernameExists", username);
         }
         if (userRepository.existsByEmailIgnoreCase(email)) {
-            throw ApiException.conflict("Email '" + email + "' đã được dùng cho tài khoản khác");
+            throw ApiException.conflict("user.emailUsed", email);
         }
         Role role = roleRepository.findByCode(req.role())
-                .orElseThrow(() -> ApiException.badRequest("Vai trò không hợp lệ"));
+                .orElseThrow(() -> ApiException.badRequest("user.invalidRole"));
         boolean generated = req.password() == null || req.password().isBlank();
         String rawPassword = generated ? randomPassword() : req.password();
 
@@ -92,7 +92,7 @@ public class UserService {
         User user = find(id);
         String email = req.email().trim().toLowerCase();
         userRepository.findByEmailIgnoreCase(email).filter(u -> !u.getId().equals(id)).ifPresent(u -> {
-            throw ApiException.conflict("Email '" + email + "' đã được dùng cho tài khoản khác");
+            throw ApiException.conflict("user.emailUsed", email);
         });
         user.setEmail(email);
         user.setFullName(req.fullName().trim());
@@ -106,7 +106,7 @@ public class UserService {
     @Transactional
     public UserDto setEnabled(Integer id, boolean enabled) {
         if (!enabled && id.equals(CurrentUser.get().getId())) {
-            throw ApiException.badRequest("Bạn không thể tự khóa tài khoản của mình");
+            throw ApiException.badRequest("user.cannotLockSelf");
         }
         User user = find(id);
         user.setEnabled(enabled);
@@ -125,7 +125,7 @@ public class UserService {
     @Transactional
     public void delete(Integer id) {
         if (id.equals(CurrentUser.get().getId())) {
-            throw ApiException.badRequest("Bạn không thể xóa tài khoản đang đăng nhập");
+            throw ApiException.badRequest("user.cannotDeleteSelf");
         }
         User user = find(id);
         if (user.getRoleCode() == RoleCode.TEACHER) {
@@ -140,12 +140,12 @@ public class UserService {
     public List<ChildDto> linkChild(Integer parentId, LinkChildRequest req) {
         User parent = find(parentId);
         if (parent.getRoleCode() != RoleCode.PARENT) {
-            throw ApiException.badRequest("Chỉ tài khoản phụ huynh mới liên kết được với học sinh");
+            throw ApiException.badRequest("user.onlyParentLink");
         }
         Student student = studentRepository.findById(req.studentId())
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy học sinh"));
+                .orElseThrow(() -> ApiException.notFound("student.notFound"));
         if (parentStudentRepository.existsByParent_IdAndStudent_Id(parentId, student.getId())) {
-            throw ApiException.conflict("Học sinh này đã được liên kết với phụ huynh");
+            throw ApiException.conflict("user.alreadyLinked");
         }
         parentStudentRepository.save(ParentStudent.builder()
                 .id(new ParentStudentId(parentId, student.getId()))
@@ -160,14 +160,14 @@ public class UserService {
     public List<ChildDto> unlinkChild(Integer parentId, Integer studentId) {
         var key = new ParentStudentId(parentId, studentId);
         if (!parentStudentRepository.existsById(key)) {
-            throw ApiException.notFound("Không tìm thấy liên kết");
+            throw ApiException.notFound("user.linkNotFound");
         }
         parentStudentRepository.deleteById(key);
         return parentStudentRepository.findByParent_Id(parentId).stream().map(ChildDto::from).toList();
     }
 
     private User find(Integer id) {
-        return userRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
+        return userRepository.findById(id).orElseThrow(() -> ApiException.notFound("user.notFound"));
     }
 
     static String randomPassword() {

@@ -43,7 +43,7 @@ public class FeeService {
     @Transactional
     public FeeDto create(FeeRequest req) {
         SchoolClass cls = req.classId() == null ? null : classRepository.findById(req.classId())
-                .orElseThrow(() -> ApiException.badRequest("Lớp không tồn tại"));
+                .orElseThrow(() -> ApiException.badRequest("class.notExists"));
         Fee fee = feeRepository.save(Fee.builder()
                 .name(req.name().trim())
                 .description(blankToNull(req.description()))
@@ -62,7 +62,7 @@ public class FeeService {
         Fee fee = find(id);
         Integer currentClass = fee.getSchoolClass() == null ? null : fee.getSchoolClass().getId();
         if (!Objects.equals(currentClass, req.classId())) {
-            throw ApiException.badRequest("Không đổi được phạm vi áp dụng của khoản thu. Hãy tạo khoản thu mới.");
+            throw ApiException.badRequest("fee.scopeLocked");
         }
         fee.setName(req.name().trim());
         fee.setDescription(blankToNull(req.description()));
@@ -80,7 +80,7 @@ public class FeeService {
     public void delete(Integer id) {
         Fee fee = find(id);
         if (studentFeeRepository.existsByFee_IdAndStatus(id, FeeStatus.PAID)) {
-            throw ApiException.conflict("Khoản thu '" + fee.getName() + "' đã có học sinh đóng tiền nên không xóa được.");
+            throw ApiException.conflict("fee.hasPayments", fee.getName());
         }
         feeRepository.delete(fee);
     }
@@ -106,10 +106,10 @@ public class FeeService {
     @Transactional
     public StudentFeeDto setPaid(Integer studentFeeId, boolean paid) {
         StudentFee sf = studentFeeRepository.findById(studentFeeId)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy khoản phí của học sinh"));
+                .orElseThrow(() -> ApiException.notFound("fee.studentFeeNotFound"));
         if (paid) {
             if (sf.getStatus() == FeeStatus.PAID) {
-                throw ApiException.conflict("Khoản này đã được đóng");
+                throw ApiException.conflict("fee.alreadyPaid");
             }
             LocalDateTime now = LocalDateTime.now();
             String orderId = "CASH-" + sf.getId() + "-" + System.currentTimeMillis();
@@ -119,11 +119,11 @@ public class FeeService {
             markPaid(sf, now);
         } else {
             if (sf.getStatus() == FeeStatus.UNPAID) {
-                throw ApiException.conflict("Khoản này đang ở trạng thái chưa đóng");
+                throw ApiException.conflict("fee.alreadyUnpaid");
             }
             var success = paymentRepository.findByStudentFee_IdAndStatus(sf.getId(), PaymentStatus.SUCCESS);
             if (success.stream().anyMatch(p -> !METHOD_CASH.equals(p.getMethod()))) {
-                throw ApiException.conflict("Khoản này đã thanh toán trực tuyến (VNPay) nên không hủy được");
+                throw ApiException.conflict("fee.paidOnline");
             }
             success.forEach(p -> {
                 p.setStatus(PaymentStatus.FAILED);
@@ -145,7 +145,7 @@ public class FeeService {
 
     @Transactional(readOnly = true)
     public ClassFeeOverview classOverview(Integer classId) {
-        SchoolClass c = classRepository.findById(classId).orElseThrow(() -> ApiException.notFound("Không tìm thấy lớp"));
+        SchoolClass c = classRepository.findById(classId).orElseThrow(() -> ApiException.notFound("class.notFound"));
         Map<Integer, Object[]> stats = toMap(studentFeeRepository.statsByFeeForClass(classId));
         var fees = feeRepository.findApplicableToClass(classId).stream().map(f -> toDto(f, stats.get(f.getId()))).toList();
         var items = studentFeeRepository.findByClassWithDetails(classId);
@@ -215,7 +215,7 @@ public class FeeService {
     }
 
     private Fee find(Integer id) {
-        return feeRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy khoản thu"));
+        return feeRepository.findById(id).orElseThrow(() -> ApiException.notFound("fee.notFound"));
     }
 
     private static String blankToNull(String s) {

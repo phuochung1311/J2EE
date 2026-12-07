@@ -70,4 +70,4 @@ Gợi ý khi demo: tạo nhận xét trước cho vài em trong phiếu điểm,
 
 ## 6. Kiểm thử
 
-`cd backend; .\mvnw.cmd clean test`: **89 test**, trong đó các test AI (`AiCommentServiceTest`, `AiRateLimiterTest`, `AiEnvironmentPostProcessorTest`, các test AI trong `TeacherScoreControllerTest`) dùng **AI giả lập (Mockito)**. Vì vậy test **không gọi Gemini thật**, không cần key và không tốn hạn mức.
+`cd backend; .\mvnw.cmd clean test`: **118 test**, trong đó các test AI (`AiCommentServiceTest`, `AiRateLimiterTest`, `AiEnvironmentPostProcessorTest`, các test AI trong `TeacherScoreControllerTest`) dùng **AI giả lập (Mockito)**. Vì vậy test **không gọi Gemini thật**, không cần key và không tốn hạn mức.

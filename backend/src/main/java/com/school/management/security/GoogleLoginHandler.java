@@ -2,6 +2,7 @@ package com.school.management.security;
 
 import com.school.management.config.AppProperties;
 import com.school.management.entity.User;
+import com.school.management.i18n.Messages;
 import com.school.management.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -44,21 +45,21 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler, Authent
         String sub = google.getAttribute("sub");
         String picture = google.getAttribute("picture");
         if (email == null || Boolean.FALSE.equals(verified)) {
-            fail(response, "Tài khoản Google chưa xác minh email");
+            fail(response, "unverified", null);
             return;
         }
         String error = tx.execute(status -> {
             User user = userRepository.findByEmailIgnoreCase(email).orElse(null);
             if (user == null) {
-                return "Email " + email + " chưa được nhà trường cấp tài khoản. Hãy liên hệ quản trị viên.";
+                return "noAccount";
             }
             if (!user.isEnabled()) {
-                return "Tài khoản đã bị khóa";
+                return "locked";
             }
             if (user.getGoogleId() == null) {
                 user.setGoogleId(sub);
             } else if (!user.getGoogleId().equals(sub)) {
-                return "Email này đã liên kết với một tài khoản Google khác";
+                return "otherGoogle";
             }
             if (user.getAvatarUrl() == null && picture != null) {
                 user.setAvatarUrl(picture);
@@ -66,7 +67,7 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler, Authent
             return null;
         });
         if (error != null) {
-            fail(response, error);
+            fail(response, error, email);
             return;
         }
         User user = userRepository.findByEmailIgnoreCase(email).orElseThrow();
@@ -81,12 +82,22 @@ public class GoogleLoginHandler implements AuthenticationSuccessHandler, Authent
                                         AuthenticationException exception) throws IOException {
         endSession(request);
         log.warn("Đăng nhập Google thất bại: {}", exception.getMessage());
-        fail(response, "Đăng nhập Google không thành công, vui lòng thử lại");
+        fail(response, "failed", null);
     }
 
-    private void fail(HttpServletResponse response, String message) throws IOException {
-        response.sendRedirect(UriComponentsBuilder.fromUriString(props.frontendUrl() + "/login")
-                .queryParam("error", message).encode().build().toUriString());
+    /**
+     * Chuyển về trang đăng nhập kèm mã lỗi. Frontend dịch errorCode theo ngôn ngữ đang chọn
+     * (trình duyệt tự chuyển hướng nên không có header Accept-Language của ứng dụng); error là câu tiếng Việt dự phòng.
+     */
+    private void fail(HttpServletResponse response, String code, String email) throws IOException {
+        String messageCode = "locked".equals(code) ? "error.accountLocked" : "auth.google." + code;
+        var uri = UriComponentsBuilder.fromUriString(props.frontendUrl() + "/login")
+                .queryParam("errorCode", code)
+                .queryParam("error", Messages.vi(messageCode, email));
+        if (email != null && "noAccount".equals(code)) {
+            uri.queryParam("email", email);
+        }
+        response.sendRedirect(uri.encode().build().toUriString());
     }
 
     /** Session chỉ dùng tạm cho bước chuyển hướng OAuth2, xong thì hủy (API vẫn stateless bằng JWT). */

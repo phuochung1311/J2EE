@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { Result } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { AuthProvider } from './contexts/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import MainLayout from './layouts/MainLayout'
@@ -25,6 +26,7 @@ import ParentPaymentsPage from './pages/parent/ParentPaymentsPage'
 import PaymentResultPage from './pages/parent/PaymentResultPage'
 
 export default function App() {
+  const { t } = useTranslation()
   return (
     <AuthProvider>
       <Routes>
@@ -64,7 +66,7 @@ export default function App() {
               <Route index element={<PaymentResultPage />} />
             </Route>
 
-            <Route path="*" element={<Result status="404" title="404" subTitle="Không tìm thấy trang." />} />
+            <Route path="*" element={<Result status="404" title="404" subTitle={t('common.notFound')} />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

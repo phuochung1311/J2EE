@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Card, Empty, Segmented, Table } from 'antd'
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useTranslation } from 'react-i18next'
 
 // Một chuỗi dữ liệu -> một màu (slot 1 của bảng màu), không cần chú thích; tiêu đề thẻ gọi tên chuỗi.
 const SERIES = '#2a78d6'
@@ -26,8 +27,9 @@ function ChartTooltip({ active, payload, label, valueLabel, format }) {
  */
 export default function BarChartCard({
   title, extra, data, categoryKey, valueKey, valueLabel, format = (v) => v, layout = 'horizontal',
-  height = 280, showLabels = false, domain, emptyText = 'Chưa có dữ liệu',
+  height = 280, showLabels = false, domain, emptyText,
 }) {
+  const { t } = useTranslation()
   const [view, setView] = useState('chart')
   const horizontalBars = layout === 'vertical'
   const hasData = data?.some((d) => d[valueKey] != null)
@@ -37,16 +39,16 @@ export default function BarChartCard({
   return (
     <Card title={title} extra={<div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       {extra}
-      <Segmented size="small" value={view} onChange={setView} options={[{ value: 'chart', label: 'Biểu đồ' }, { value: 'table', label: 'Bảng' }]} />
+      <Segmented size="small" value={view} onChange={setView} options={[{ value: 'chart', label: t('chart.chart') }, { value: 'table', label: t('chart.table') }]} />
     </div>}>
-      {!hasData ? <Empty description={emptyText} /> : view === 'table' ? (
+      {!hasData ? <Empty description={emptyText || t('chart.noData')} /> : view === 'table' ? (
         <Table size="small" rowKey={categoryKey} pagination={false} dataSource={data} scroll={{ y: height }}
           columns={[
-            { title: horizontalBars ? 'Mục' : 'Nhóm', dataIndex: categoryKey },
+            { title: horizontalBars ? t('chart.item') : t('chart.group'), dataIndex: categoryKey },
             { title: valueLabel, dataIndex: valueKey, align: 'right', render: (v) => (v == null ? '—' : format(v)) },
           ]} />
       ) : (
-        <div role="img" aria-label={`${title}: ${data.map((d) => `${d[categoryKey]} ${d[valueKey] == null ? 'không có' : format(d[valueKey])}`).join(', ')}`}>
+        <div role="img" aria-label={`${title}: ${data.map((d) => `${d[categoryKey]} ${d[valueKey] == null ? t('chart.none') : format(d[valueKey])}`).join(', ')}`}>
           <ResponsiveContainer width="100%" height={height}>
             <BarChart data={data} layout={layout} margin={{ top: 16, right: horizontalBars ? 40 : 8, bottom: 0, left: horizontalBars ? 8 : -16 }} barCategoryGap="25%">
               <CartesianGrid stroke={GRID} vertical={horizontalBars} horizontal={!horizontalBars} />

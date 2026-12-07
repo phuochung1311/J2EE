@@ -14,7 +14,7 @@ public final class CurrentUser {
     public static UserPrincipal get() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof UserPrincipal principal)) {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Bạn chưa đăng nhập");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "error.notSignedIn");
         }
         return principal;
     }

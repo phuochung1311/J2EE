@@ -8,12 +8,14 @@ import RankingTag from '../../components/score/RankingTag'
 import AverageText from '../../components/score/AverageText'
 import { dashboardApi } from '../../api/dashboard'
 import { errorMessage } from '../../api/client'
-import { formatMoney } from '../../utils/labels'
+import { formatMoney, rankingLabel, RANKING_INCOMPLETE } from '../../utils/labels'
+import { useTranslation } from 'react-i18next'
 
 const fmt2 = (v) => Number(v).toFixed(2)
 
 export default function TeacherDashboard() {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [d, setD] = useState(null)
   const [noClass, setNoClass] = useState(null)
@@ -23,37 +25,38 @@ export default function TeacherDashboard() {
       .catch((e) => (e.response?.status === 404 ? setNoClass(errorMessage(e)) : message.error(errorMessage(e))))
   }, [message])
 
-  const ranking = useMemo(() => Object.entries(d?.rankingCounts || {})
-    .filter(([k, v]) => k !== 'Chưa đủ điểm' || v > 0).map(([label, count]) => ({ label: label === 'Chưa đủ điểm' ? 'Thiếu điểm' : label, count })), [d])
+  // Không memo: nhãn xếp loại phải dịch lại khi đổi ngôn ngữ
+  const ranking = Object.entries(d?.rankingCounts || {})
+    .filter(([k, v]) => k !== RANKING_INCOMPLETE || v > 0).map(([label, count]) => ({ label: rankingLabel(label, true), count }))
   const subjects = useMemo(() => (d?.subjectAverages || []).map((s) => ({ ...s, average: s.average == null ? null : Number(s.average) })), [d])
 
-  if (noClass) return <Result status="info" title="Chưa có lớp chủ nhiệm" subTitle={`${noClass}. Hãy liên hệ quản trị viên.`} />
+  if (noClass) return <Result status="info" title={t('dashboard.noClass')} subTitle={t('dashboard.noClassHint', { reason: noClass })} />
   if (!d) return <Card loading />
 
   return (
     <>
-      <PageHeader title={`Tổng quan lớp ${d.className}`} description="Tình hình học tập và học phí của lớp chủ nhiệm." />
+      <PageHeader title={t('dashboard.classTitle', { name: d.className })} description={t('dashboard.teacherDesc')} />
       <div className="stat-row">
-        <StatTile title="Sĩ số đang học" value={d.studentsStudying} note={`${d.male} nam · ${d.female} nữ`} onClick={() => navigate('/teacher/class')} />
-        <StatTile title="Điểm TB lớp" value={d.classAverage == null ? '—' : fmt2(d.classAverage)} note="Trung bình điểm TB học kỳ" onClick={() => navigate('/teacher/scores')} />
-        <StatTile title="Học sinh thiếu điểm" value={d.missingScores} note={d.missingScores ? 'Còn môn chưa có điểm' : 'Đã đủ điểm các môn'} color={d.missingScores ? '#d46b08' : undefined} onClick={() => navigate('/teacher/scores')} />
-        <StatTile title="Khoản phí chưa đóng" value={d.feeUnpaidCount} note={`${formatMoney(d.feeUnpaidAmount)} · ${d.feePaidCount} khoản đã đóng`} onClick={() => navigate('/teacher/fees')} />
+        <StatTile title={t('dashboard.classSize')} value={d.studentsStudying} note={t('dashboard.maleFemale', { male: d.male, female: d.female })} onClick={() => navigate('/teacher/class')} />
+        <StatTile title={t('dashboard.classAverage')} value={d.classAverage == null ? '—' : fmt2(d.classAverage)} note={t('dashboard.classAverageNote')} onClick={() => navigate('/teacher/scores')} />
+        <StatTile title={t('dashboard.missingScores')} value={d.missingScores} note={d.missingScores ? t('dashboard.missingSome') : t('dashboard.missingNone')} color={d.missingScores ? '#d46b08' : undefined} onClick={() => navigate('/teacher/scores')} />
+        <StatTile title={t('dashboard.unpaidFees')} value={d.feeUnpaidCount} note={t('dashboard.unpaidNote', { amount: formatMoney(d.feeUnpaidAmount), count: d.feePaidCount })} onClick={() => navigate('/teacher/fees')} />
       </div>
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
-          <BarChartCard title="Xếp loại học lực" data={ranking} categoryKey="label" valueKey="count" valueLabel="Số học sinh" showLabels height={300} />
+          <BarChartCard title={t('dashboard.classRanking')} data={ranking} categoryKey="label" valueKey="count" valueLabel={t('dashboard.studentCount')} showLabels height={300} />
         </Col>
         <Col xs={24} lg={12}>
-          <BarChartCard title="Điểm TB theo môn" data={subjects} categoryKey="subjectName" valueKey="average" valueLabel="Điểm TB" format={fmt2}
+          <BarChartCard title={t('dashboard.subjectAverages')} data={subjects} categoryKey="subjectName" valueKey="average" valueLabel={t('score.average')} format={fmt2}
             layout="vertical" domain={[0, 10]} height={Math.max(300, subjects.length * 30)} showLabels />
         </Col>
         <Col xs={24} lg={12}>
-          <Card title="Học sinh có điểm TB cao nhất">
-            <List dataSource={d.topStudents} locale={{ emptyText: 'Chưa có điểm' }}
+          <Card title={t('dashboard.topStudents')}>
+            <List dataSource={d.topStudents} locale={{ emptyText: t('dashboard.noScores') }}
               renderItem={(s, i) => (
                 <List.Item extra={<RankingTag ranking={s.ranking} />}>
                   <List.Item.Meta avatar={<Typography.Text strong style={{ width: 20, display: 'inline-block' }}>{i + 1}</Typography.Text>}
-                    title={s.fullName} description={<span>Điểm TB: <AverageText value={s.average} strong /></span>} />
+                    title={s.fullName} description={<span>{t('score.average')}: <AverageText value={s.average} strong /></span>} />
                 </List.Item>
               )} />
           </Card>

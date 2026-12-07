@@ -4,6 +4,7 @@ import { SaveOutlined, UndoOutlined } from '@ant-design/icons'
 import { SCORE_TYPES, formatScore, subjectAverage } from '../../utils/labels'
 import StudentStatusTag from '../student/StudentStatusTag'
 import AverageText from './AverageText'
+import { useTranslation } from 'react-i18next'
 
 const same = (a, b) => (a ?? null) === null ? (b ?? null) === null : (b ?? null) !== null && Number(a) === Number(b)
 
@@ -12,6 +13,7 @@ const same = (a, b) => (a ?? null) === null ? (b ?? null) === null : (b ?? null)
  * Ô đổi màu vàng khi đã sửa mà chưa lưu.
  */
 export default function ScoreSheet({ sheet, loading, editable, onSave, onOpenStudent, onChangesCount }) {
+  const { t } = useTranslation()
   const [edits, setEdits] = useState({})
   const [saving, setSaving] = useState(false)
 
@@ -43,9 +45,9 @@ export default function ScoreSheet({ sheet, loading, editable, onSave, onOpenStu
   }
 
   const columns = [
-    { title: 'STT', key: 'i', width: 54, render: (_, __, i) => i + 1 },
+    { title: t('common.index'), key: 'i', width: 54, render: (_, __, i) => i + 1 },
     {
-      title: 'Họ tên', dataIndex: 'fullName', width: 200,
+      title: t('student.fullName'), dataIndex: 'fullName', width: 200,
       render: (v, r) => (
         <div>
           {onOpenStudent ? <Typography.Link strong onClick={() => onOpenStudent(r.studentId)}>{v}</Typography.Link> : <strong>{v}</strong>}
@@ -53,24 +55,24 @@ export default function ScoreSheet({ sheet, loading, editable, onSave, onOpenStu
         </div>
       ),
     },
-    ...SCORE_TYPES.map((t) => ({
-      title: <span>{t.label} <small style={{ color: '#8a93a6' }}>x{t.weight}</small></span>,
-      key: t.key, width: 110, align: 'center',
+    ...SCORE_TYPES.map((st) => ({
+      title: <span>{st.label} <small style={{ color: '#8a93a6' }}>x{st.weight}</small></span>,
+      key: st.key, width: 110, align: 'center',
       render: (_, r) => {
-        if (!editable || r.status !== 'STUDYING') return formatScore(r.scores[t.key])
-        const v = valueOf(r, t.key)
-        const dirty = !same(v, r.scores[t.key])
+        if (!editable || r.status !== 'STUDYING') return formatScore(r.scores[st.key])
+        const v = valueOf(r, st.key)
+        const dirty = !same(v, r.scores[st.key])
         return (
           <InputNumber size="small" min={0} max={10} step={0.25} precision={2} value={v ?? null} controls={false}
-            onChange={(val) => setValue(r.studentId, t.key, val)} aria-label={`${t.label} của ${r.fullName}`}
+            onChange={(val) => setValue(r.studentId, st.key, val)} aria-label={t('score.cellLabel', { type: st.label, name: r.fullName })}
             style={{ width: 72, background: dirty ? '#fff7d6' : undefined }} />
         )
       },
     })),
     {
-      title: 'TB môn', key: 'avg', width: 90, align: 'center',
+      title: t('score.subjectAverage'), key: 'avg', width: 90, align: 'center',
       render: (_, r) => {
-        const scores = Object.fromEntries(SCORE_TYPES.map((t) => [t.key, valueOf(r, t.key)]))
+        const scores = Object.fromEntries(SCORE_TYPES.map((st) => [st.key, valueOf(r, st.key)]))
         return <AverageText value={subjectAverage(scores)} strong />
       },
     },
@@ -81,17 +83,17 @@ export default function ScoreSheet({ sheet, loading, editable, onSave, onOpenStu
       {editable && (
         <Space wrap style={{ marginBottom: 12, width: '100%', justifyContent: 'space-between' }}>
           <Typography.Text type="secondary">
-            Nhập điểm từ 0 đến 10, xóa trống ô để bỏ điểm. TB môn = Σ(điểm × hệ số) / Σ hệ số các cột đã có điểm.
+            {t('score.sheetHint')}
           </Typography.Text>
           <Space>
-            <Button icon={<UndoOutlined />} disabled={!changes.length} onClick={() => setEdits({})}>Hoàn tác</Button>
+            <Button icon={<UndoOutlined />} disabled={!changes.length} onClick={() => setEdits({})}>{t('score.undo')}</Button>
             <Button type="primary" icon={<SaveOutlined />} disabled={!changes.length} loading={saving} onClick={save}>
-              Lưu {changes.length ? `(${changes.length} ô)` : ''}
+              {changes.length ? t('score.saveCells', { count: changes.length }) : t('common.save')}
             </Button>
           </Space>
         </Space>
       )}
-      {editable && changes.length > 0 && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message="Có điểm chưa lưu. Nhớ bấm Lưu trước khi đổi môn hoặc rời trang." />}
+      {editable && changes.length > 0 && <Alert type="warning" showIcon style={{ marginBottom: 12 }} message={t('score.unsaved')} />}
       <Table size="small" bordered rowKey="studentId" columns={columns} dataSource={sheet?.rows || []} loading={loading}
         pagination={false} scroll={{ x: 760 }} />
     </>

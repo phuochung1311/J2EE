@@ -31,10 +31,10 @@ public class SubjectService {
         String code = req.code().trim().toUpperCase();
         String name = req.name().trim();
         if (subjectRepository.existsByCodeIgnoreCase(code)) {
-            throw ApiException.conflict("Mã môn '" + code + "' đã tồn tại");
+            throw ApiException.conflict("subject.codeExists", code);
         }
         if (subjectRepository.existsByNameIgnoreCase(name)) {
-            throw ApiException.conflict("Môn '" + name + "' đã tồn tại");
+            throw ApiException.conflict("subject.nameExists", name);
         }
         Subject s = Subject.builder().code(code).name(name).active(req.active() == null || req.active()).build();
         return SubjectDto.from(subjectRepository.save(s));
@@ -46,10 +46,10 @@ public class SubjectService {
         String code = req.code().trim().toUpperCase();
         String name = req.name().trim();
         if (!s.getCode().equalsIgnoreCase(code) && subjectRepository.existsByCodeIgnoreCase(code)) {
-            throw ApiException.conflict("Mã môn '" + code + "' đã tồn tại");
+            throw ApiException.conflict("subject.codeExists", code);
         }
         if (!s.getName().equalsIgnoreCase(name) && subjectRepository.existsByNameIgnoreCase(name)) {
-            throw ApiException.conflict("Môn '" + name + "' đã tồn tại");
+            throw ApiException.conflict("subject.nameExists", name);
         }
         s.setCode(code);
         s.setName(name);
@@ -63,12 +63,12 @@ public class SubjectService {
     public void delete(Integer id) {
         Subject s = find(id);
         if (scoreRepository.existsBySubject_Id(id)) {
-            throw ApiException.conflict("Môn '" + s.getName() + "' đã có điểm nên không xóa được. Hãy chuyển sang 'Ngừng dạy'.");
+            throw ApiException.conflict("subject.hasScores", s.getName());
         }
         subjectRepository.delete(s);
     }
 
     private Subject find(Integer id) {
-        return subjectRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy môn học"));
+        return subjectRepository.findById(id).orElseThrow(() -> ApiException.notFound("subject.notFound"));
     }
 }

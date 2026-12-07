@@ -47,8 +47,7 @@ public class VnpayService {
     public CreatePaymentResponse createPayment(Integer studentFeeId, String clientIp) {
         AppProperties.Vnpay vnp = props.vnpay();
         if (vnp == null || !vnp.configured()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Máy chủ chưa cấu hình VNPay (VNPAY_TMN_CODE / VNPAY_HASH_SECRET trong .env)");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "vnpay.notConfigured");
         }
         StudentFee sf = paymentService.requirePayableFee(studentFeeId);
         Integer parentId = CurrentUser.get().getId();
@@ -83,14 +82,14 @@ public class VnpayService {
         AppProperties.Vnpay vnp = props.vnpay();
         if (vnp == null || !vnp.configured() || !VnpaySigner.verify(params, vnp.hashSecret().trim())) {
             log.warn("Sai chữ ký VNPay cho đơn {}", params.get("vnp_TxnRef"));
-            throw ApiException.badRequest("Chữ ký VNPay không hợp lệ");
+            throw ApiException.badRequest("vnpay.badSignature");
         }
         Payment p = findPayment(params);
         if (p.getPayer() == null || !p.getPayer().getId().equals(CurrentUser.get().getId())) {
-            throw ApiException.forbidden("Giao dịch không thuộc tài khoản của bạn");
+            throw ApiException.forbidden("vnpay.notYours");
         }
         if (!amountMatches(p, params)) {
-            throw ApiException.badRequest("Số tiền không khớp với giao dịch");
+            throw ApiException.badRequest("vnpay.amountMismatch");
         }
         apply(p, params);
         return PaymentDto.from(p);
@@ -128,9 +127,9 @@ public class VnpayService {
     private Payment findPayment(Map<String, String> params) {
         String txnRef = params.get("vnp_TxnRef");
         Payment p = paymentRepository.findByOrderId(txnRef == null ? "" : txnRef)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy giao dịch " + txnRef));
+                .orElseThrow(() -> ApiException.notFound("vnpay.txnNotFound", txnRef));
         if (!METHOD.equals(p.getMethod())) {
-            throw ApiException.notFound("Không tìm thấy giao dịch " + txnRef);
+            throw ApiException.notFound("vnpay.txnNotFound", txnRef);
         }
         return p;
     }

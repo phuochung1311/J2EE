@@ -11,29 +11,28 @@ import PageHeader from '../../components/PageHeader'
 import { usersApi, studentLookupApi } from '../../api/admin'
 import { errorMessage } from '../../api/client'
 import { useAuth } from '../../contexts/AuthContext'
-import { ROLE_LABELS, ROLE_COLORS } from '../../utils/labels'
+import i18n from '../../i18n'
+import { ROLE_LABELS, ROLE_COLORS, RELATIONSHIP_LABELS, GENDER_LABELS, dateFormat } from '../../utils/labels'
+import { useTranslation } from 'react-i18next'
 
-const RELATIONSHIPS = [
-  { value: 'FATHER', label: 'Bố' },
-  { value: 'MOTHER', label: 'Mẹ' },
-  { value: 'GUARDIAN', label: 'Người giám hộ' },
-]
-const relLabel = (v) => RELATIONSHIPS.find((r) => r.value === v)?.label || v
+const relationshipOptions = () => Object.keys(RELATIONSHIP_LABELS).map((value) => ({ value, label: RELATIONSHIP_LABELS[value] }))
+const relLabel = (v) => RELATIONSHIP_LABELS[v] || v
 
 /** Hộp thoại hiện mật khẩu vừa tạo để Admin báo cho người dùng. */
 function showCredential(modal, title, res) {
+  const t = i18n.t.bind(i18n)
   modal.success({
     title,
     width: 440,
     content: (
       <Space direction="vertical" style={{ width: '100%' }}>
-        <div>Tên đăng nhập: <Typography.Text strong copyable>{res.user.username}</Typography.Text></div>
+        <div>{t('profile.username')}: <Typography.Text strong copyable>{res.user.username}</Typography.Text></div>
         {res.generatedPassword && (
-          <div>Mật khẩu: <Typography.Text strong code copyable={{ icon: <CopyOutlined /> }}>{res.generatedPassword}</Typography.Text></div>
+          <div>{t('auth.password')}: <Typography.Text strong code copyable={{ icon: <CopyOutlined /> }}>{res.generatedPassword}</Typography.Text></div>
         )}
         {res.emailSent
-          ? <Alert type="success" showIcon message={`Đã gửi thông tin đăng nhập tới ${res.user.email}`} />
-          : <Alert type="warning" showIcon message="Chưa gửi được email (máy chủ chưa cấu hình Gmail). Hãy báo mật khẩu cho người dùng." />}
+          ? <Alert type="success" showIcon message={t('accounts.credentialSent', { email: res.user.email })} />
+          : <Alert type="warning" showIcon message={t('accounts.credentialNotSent')} />}
       </Space>
     ),
   })
@@ -41,6 +40,7 @@ function showCredential(modal, title, res) {
 
 function ChildrenDrawer({ user, onClose }) {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [children, setChildren] = useState([])
   const [options, setOptions] = useState([])
   const [picked, setPicked] = useState(null)
@@ -56,7 +56,7 @@ function ChildrenDrawer({ user, onClose }) {
     clearTimeout(timer.current)
     timer.current = setTimeout(async () => {
       const list = await studentLookupApi.lookup(keyword)
-      setOptions(list.map((s) => ({ value: s.id, label: `${s.fullName} · ${s.studentCode} · ${s.className || 'chưa xếp lớp'}` })))
+      setOptions(list.map((s) => ({ value: s.id, label: `${s.fullName} · ${s.studentCode} · ${s.className || t('student.noClass')}` })))
     }, 300)
   }
 
@@ -64,7 +64,7 @@ function ChildrenDrawer({ user, onClose }) {
     try {
       setChildren(await usersApi.linkChild(user.id, { studentId: picked, relationship }))
       setPicked(null)
-      message.success('Đã liên kết học sinh')
+      message.success(t('accounts.linked'))
     } catch (e) {
       message.error(errorMessage(e))
     }
@@ -73,34 +73,34 @@ function ChildrenDrawer({ user, onClose }) {
   const unlink = async (studentId) => {
     try {
       setChildren(await usersApi.unlinkChild(user.id, studentId))
-      message.success('Đã gỡ liên kết')
+      message.success(t('accounts.unlinked'))
     } catch (e) {
       message.error(errorMessage(e))
     }
   }
 
   return (
-    <Drawer open={!!user} onClose={onClose} width={480} title={`Con của ${user?.fullName ?? ''}`}>
-      <Typography.Paragraph type="secondary">Phụ huynh chỉ xem được điểm và học phí của các học sinh được liên kết ở đây.</Typography.Paragraph>
+    <Drawer open={!!user} onClose={onClose} width={480} title={t('accounts.childrenOf', { name: user?.fullName ?? '' })}>
+      <Typography.Paragraph type="secondary">{t('accounts.childrenHint')}</Typography.Paragraph>
       <Space.Compact style={{ width: '100%', marginBottom: 8 }}>
         <Select showSearch filterOption={false} onSearch={search} onFocus={() => search('')} value={picked} onChange={setPicked}
-          options={options} placeholder="Tìm học sinh theo tên hoặc mã" style={{ width: '100%' }} notFoundContent="Không tìm thấy" />
+          options={options} placeholder={t('accounts.childSearch')} style={{ width: '100%' }} notFoundContent={t('classDetail.notFound')} />
       </Space.Compact>
       <Space style={{ marginBottom: 16 }}>
-        <Select value={relationship} onChange={setRelationship} options={RELATIONSHIPS} style={{ width: 160 }} />
-        <Button type="primary" disabled={!picked} onClick={add}>Liên kết</Button>
+        <Select value={relationship} onChange={setRelationship} options={relationshipOptions()} style={{ width: 160 }} />
+        <Button type="primary" disabled={!picked} onClick={add}>{t('accounts.link')}</Button>
       </Space>
       <List
         bordered
-        locale={{ emptyText: <Empty description="Chưa liên kết học sinh nào" /> }}
+        locale={{ emptyText: <Empty description={t('accounts.noChildren')} /> }}
         dataSource={children}
         renderItem={(c) => (
           <List.Item actions={[
-            <Popconfirm key="x" title="Gỡ liên kết học sinh này?" okText="Gỡ" cancelText="Hủy" onConfirm={() => unlink(c.studentId)}>
-              <Button type="link" danger size="small">Gỡ</Button>
+            <Popconfirm key="x" title={t('accounts.unlinkTitle')} okText={t('accounts.unlink')} cancelText={t('common.cancel')} onConfirm={() => unlink(c.studentId)}>
+              <Button type="link" danger size="small">{t('accounts.unlink')}</Button>
             </Popconfirm>,
           ]}>
-            <List.Item.Meta title={c.fullName} description={`${c.studentCode} · Lớp ${c.className || '—'} · ${relLabel(c.relationship)}`} />
+            <List.Item.Meta title={c.fullName} description={`${c.studentCode} · ${t('student.classOf', { name: c.className || '—' })} · ${relLabel(c.relationship)}`} />
           </List.Item>
         )}
       />
@@ -110,6 +110,7 @@ function ChildrenDrawer({ user, onClose }) {
 
 export default function AccountsPage() {
   const { message, modal } = App.useApp()
+  const { t } = useTranslation()
   const { user: me } = useAuth()
   const [role, setRole] = useState('ALL')
   const [keyword, setKeyword] = useState('')
@@ -152,10 +153,10 @@ export default function AccountsPage() {
     try {
       if (editing.id) {
         await usersApi.update(editing.id, body)
-        message.success('Đã cập nhật tài khoản')
+        message.success(t('accounts.updated'))
       } else {
         const res = await usersApi.create({ ...body, password: body.password || null })
-        showCredential(modal, 'Đã tạo tài khoản', res)
+        showCredential(modal, t('accounts.created'), res)
       }
       setEditing(null)
       load()
@@ -169,7 +170,7 @@ export default function AccountsPage() {
   const toggle = async (r, enabled) => {
     try {
       await usersApi.setStatus(r.id, enabled)
-      message.success(enabled ? 'Đã mở khóa tài khoản' : 'Đã khóa tài khoản')
+      message.success(enabled ? t('accounts.unlocked') : t('accounts.locked'))
       load()
     } catch (e) {
       message.error(errorMessage(e))
@@ -177,12 +178,12 @@ export default function AccountsPage() {
   }
 
   const resetPassword = (r) => modal.confirm({
-    title: `Đặt lại mật khẩu cho ${r.username}?`,
-    content: 'Hệ thống sẽ tạo mật khẩu mới ngẫu nhiên và gửi qua email nếu đã cấu hình.',
-    okText: 'Đặt lại', cancelText: 'Hủy',
+    title: t('accounts.resetTitle', { name: r.username }),
+    content: t('accounts.resetHint'),
+    okText: t('accounts.resetOk'), cancelText: t('common.cancel'),
     onOk: async () => {
       try {
-        showCredential(modal, 'Đã đặt lại mật khẩu', await usersApi.resetPassword(r.id))
+        showCredential(modal, t('accounts.resetDone'), await usersApi.resetPassword(r.id))
       } catch (e) {
         message.error(errorMessage(e))
       }
@@ -190,13 +191,13 @@ export default function AccountsPage() {
   })
 
   const remove = (r) => modal.confirm({
-    title: `Xóa tài khoản ${r.username}?`,
-    content: r.role === 'TEACHER' ? 'Lớp do giáo viên này chủ nhiệm sẽ không còn GVCN.' : 'Thao tác này không hoàn tác được.',
-    okText: 'Xóa', okButtonProps: { danger: true }, cancelText: 'Hủy',
+    title: t('accounts.deleteTitle', { name: r.username }),
+    content: r.role === 'TEACHER' ? t('accounts.deleteTeacherHint') : t('accounts.deleteHint'),
+    okText: t('common.delete'), okButtonProps: { danger: true }, cancelText: t('common.cancel'),
     onOk: async () => {
       try {
         await usersApi.remove(r.id)
-        message.success('Đã xóa tài khoản')
+        message.success(t('accounts.deleted'))
         load()
       } catch (e) {
         message.error(errorMessage(e))
@@ -206,14 +207,14 @@ export default function AccountsPage() {
 
   const columns = [
     {
-      title: 'Họ tên', dataIndex: 'fullName',
+      title: t('student.fullName'), dataIndex: 'fullName',
       render: (v, r) => <div><Typography.Text strong>{v}</Typography.Text><div style={{ color: '#6b7590', fontSize: 12 }}>@{r.username}</div></div>,
     },
-    { title: 'Email', dataIndex: 'email', responsive: ['md'] },
-    { title: 'Vai trò', dataIndex: 'role', width: 170, render: (v) => <Tag color={ROLE_COLORS[v]}>{ROLE_LABELS[v]}</Tag> },
-    { title: 'Điện thoại', dataIndex: 'phone', width: 130, responsive: ['lg'] },
+    { title: t('profile.email'), dataIndex: 'email', responsive: ['md'] },
+    { title: t('profile.role'), dataIndex: 'role', width: 170, render: (v) => <Tag color={ROLE_COLORS[v]}>{ROLE_LABELS[v]}</Tag> },
+    { title: t('profile.phone'), dataIndex: 'phone', width: 130, responsive: ['lg'] },
     {
-      title: 'Hoạt động', dataIndex: 'enabled', width: 110,
+      title: t('accounts.enabled'), dataIndex: 'enabled', width: 110,
       render: (v, r) => <Switch size="small" checked={v} disabled={r.id === me?.id} onChange={(c) => toggle(r, c)} />,
     },
     {
@@ -221,15 +222,15 @@ export default function AccountsPage() {
       render: (_, r) => (
         <Dropdown trigger={['click']} menu={{
           items: [
-            { key: 'edit', icon: <EditOutlined />, label: 'Sửa thông tin' },
-            r.role === 'PARENT' && { key: 'children', icon: <TeamOutlined />, label: 'Liên kết học sinh' },
-            { key: 'reset', icon: <KeyOutlined />, label: 'Đặt lại mật khẩu' },
+            { key: 'edit', icon: <EditOutlined />, label: t('accounts.editInfo') },
+            r.role === 'PARENT' && { key: 'children', icon: <TeamOutlined />, label: t('accounts.linkStudents') },
+            { key: 'reset', icon: <KeyOutlined />, label: t('accounts.resetPassword') },
             { type: 'divider' },
-            { key: 'delete', icon: <DeleteOutlined />, label: 'Xóa', danger: true, disabled: r.id === me?.id },
+            { key: 'delete', icon: <DeleteOutlined />, label: t('common.delete'), danger: true, disabled: r.id === me?.id },
           ].filter(Boolean),
           onClick: ({ key }) => ({ edit: () => open(r), children: () => setChildrenOf(r), reset: () => resetPassword(r), delete: () => remove(r) })[key](),
         }}>
-          <Button type="text" icon={<MoreOutlined />} aria-label="Thao tác" />
+          <Button type="text" icon={<MoreOutlined />} aria-label={t('common.actions')} />
         </Dropdown>
       ),
     },
@@ -237,60 +238,60 @@ export default function AccountsPage() {
 
   return (
     <>
-      <PageHeader title="Tài khoản" description="Tài khoản đăng nhập của quản trị viên, giáo viên chủ nhiệm và phụ huynh"
-        extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => open(null)}>Tạo tài khoản</Button>} />
+      <PageHeader title={t('nav.accounts')} description={t('accounts.desc')}
+        extra={<Button type="primary" icon={<PlusOutlined />} onClick={() => open(null)}>{t('accounts.create')}</Button>} />
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
           <Segmented value={role} onChange={(v) => { setRole(v); setPage((p) => ({ ...p, current: 1 })) }} options={[
-            { value: 'ALL', label: 'Tất cả' }, { value: 'ADMIN', label: 'Quản trị' },
-            { value: 'TEACHER', label: 'GVCN' }, { value: 'PARENT', label: 'Phụ huynh' },
+            { value: 'ALL', label: t('common.all') }, { value: 'ADMIN', label: t('accounts.roleAdmin') },
+            { value: 'TEACHER', label: t('accounts.roleTeacher') }, { value: 'PARENT', label: t('enums.role.PARENT') },
           ]} />
-          <Input.Search allowClear placeholder="Tìm theo tên, username, email" style={{ width: 280 }}
+          <Input.Search allowClear placeholder={t('accounts.search')} style={{ width: 280 }}
             onSearch={(v) => { setKeyword(v.trim()); setPage((p) => ({ ...p, current: 1 })) }} />
         </Space>
         <Table rowKey="id" columns={columns} dataSource={data.content} loading={loading} scroll={{ x: 640 }}
-          pagination={{ ...page, total: data.totalElements, showSizeChanger: true, showTotal: (t) => `${t} tài khoản` }}
+          pagination={{ ...page, total: data.totalElements, showSizeChanger: true, showTotal: (n) => t('accounts.total', { count: n }) }}
           onChange={(p) => setPage({ current: p.current, pageSize: p.pageSize })} />
       </Card>
 
-      <Modal title={editing?.id ? 'Sửa tài khoản' : 'Tạo tài khoản'} open={!!editing} onCancel={() => setEditing(null)}
-        onOk={save} confirmLoading={saving} okText="Lưu" cancelText="Hủy" forceRender width={560}>
+      <Modal title={editing?.id ? t('accounts.edit') : t('accounts.create')} open={!!editing} onCancel={() => setEditing(null)}
+        onOk={save} confirmLoading={saving} okText={t('common.save')} cancelText={t('common.cancel')} forceRender width={560}>
         <Form form={form} layout="vertical">
           {!editing?.id && (
             <>
-              <Form.Item name="role" label="Vai trò" rules={[{ required: true }]}>
+              <Form.Item name="role" label={t('profile.role')} rules={[{ required: true }]}>
                 <Segmented block options={[
-                  { value: 'TEACHER', label: 'Giáo viên CN' }, { value: 'PARENT', label: 'Phụ huynh' }, { value: 'ADMIN', label: 'Quản trị' },
+                  { value: 'TEACHER', label: t('accounts.roleTeacher') }, { value: 'PARENT', label: t('enums.role.PARENT') }, { value: 'ADMIN', label: t('accounts.roleAdmin') },
                 ]} />
               </Form.Item>
-              <Form.Item name="username" label="Tên đăng nhập" rules={[{ required: true, message: 'Vui lòng nhập tên đăng nhập' },
-                { pattern: /^[a-zA-Z0-9._]{3,50}$/, message: '3-50 ký tự, chữ không dấu, số, dấu chấm, gạch dưới' }]}>
+              <Form.Item name="username" label={t('profile.username')} rules={[{ required: true, message: t('auth.usernameRequired') },
+                { pattern: /^[a-zA-Z0-9._]{3,50}$/, message: t('accounts.usernameRule') }]}>
                 <Input autoComplete="off" />
               </Form.Item>
             </>
           )}
-          <Form.Item name="fullName" label="Họ và tên" rules={[{ required: true, message: 'Vui lòng nhập họ tên' }]}>
+          <Form.Item name="fullName" label={t('profile.fullName')} rules={[{ required: true, message: t('profile.fullNameRequired') }]}>
             <Input />
           </Form.Item>
-          <Form.Item name="email" label="Email (dùng để đăng nhập Google và nhận thông báo)"
-            rules={[{ required: true, message: 'Vui lòng nhập email' }, { type: 'email', message: 'Email không hợp lệ' }]}>
+          <Form.Item name="email" label={t('accounts.emailLabel')}
+            rules={[{ required: true, message: t('auth.emailRequired') }, { type: 'email', message: t('auth.emailInvalid') }]}>
             <Input />
           </Form.Item>
           <Space.Compact block style={{ gap: 12 }}>
-            <Form.Item name="phone" label="Điện thoại" style={{ flex: 1 }} rules={[{ pattern: /^$|^0\d{9,10}$/, message: 'Không hợp lệ' }]}>
+            <Form.Item name="phone" label={t('profile.phone')} style={{ flex: 1 }} rules={[{ pattern: /^$|^0\d{9,10}$/, message: t('accounts.invalid') }]}>
               <Input />
             </Form.Item>
-            <Form.Item name="gender" label="Giới tính" style={{ width: 120 }}>
-              <Select allowClear options={[{ value: 'MALE', label: 'Nam' }, { value: 'FEMALE', label: 'Nữ' }]} />
+            <Form.Item name="gender" label={t('profile.gender')} style={{ width: 120 }}>
+              <Select allowClear options={[{ value: 'MALE', label: GENDER_LABELS.MALE }, { value: 'FEMALE', label: GENDER_LABELS.FEMALE }]} />
             </Form.Item>
-            <Form.Item name="dob" label="Ngày sinh" style={{ width: 150 }}>
-              <DatePicker format="DD/MM/YYYY" style={{ width: '100%' }} />
+            <Form.Item name="dob" label={t('profile.dob')} style={{ width: 150 }}>
+              <DatePicker format={dateFormat()} style={{ width: '100%' }} />
             </Form.Item>
           </Space.Compact>
-          <Form.Item name="address" label="Địa chỉ"><Input /></Form.Item>
+          <Form.Item name="address" label={t('profile.address')}><Input /></Form.Item>
           {!editing?.id && (
-            <Form.Item name="password" label="Mật khẩu" extra="Để trống để hệ thống tự tạo mật khẩu ngẫu nhiên."
-              rules={[{ min: 6, message: 'Ít nhất 6 ký tự' }]}>
+            <Form.Item name="password" label={t('auth.password')} extra={t('accounts.passwordHint')}
+              rules={[{ min: 6, message: t('profile.min6') }]}>
               <Input.Password autoComplete="new-password" />
             </Form.Item>
           )}

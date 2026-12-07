@@ -36,8 +36,7 @@ public class ScoreMailService {
     @Transactional(readOnly = true)
     public Result sendToParents(List<Integer> studentIds, boolean includeAiComment) {
         if (!mailService.isConfigured()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Máy chủ chưa cấu hình Gmail (MAIL_USERNAME / MAIL_PASSWORD trong .env) nên chưa gửi được email");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "mail.notConfigured");
         }
         var myClass = studentService.requireMyClass();
         Set<Integer> wanted = studentIds == null ? Set.of() : Set.copyOf(studentIds);

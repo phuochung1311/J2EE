@@ -7,10 +7,12 @@ import FeeStatusTag from '../../components/fee/FeeStatusTag'
 import { parentApi } from '../../api/parent'
 import { errorMessage } from '../../api/client'
 import { formatDate, formatDateTime, formatMoney } from '../../utils/labels'
+import { useTranslation } from 'react-i18next'
 
 /** Phụ huynh xem các khoản phí của con và thanh toán qua VNPay. */
 export default function ParentFeesPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [fees, setFees] = useState(null)
   const [paying, setPaying] = useState(null)
 
@@ -44,28 +46,28 @@ export default function ParentFeesPage() {
 
   return (
     <>
-      <PageHeader title="Học phí" description="Các khoản cần đóng của con. Thanh toán qua VNPay, biên lai được gửi về email của bạn." />
+      <PageHeader title={t('nav.fees')} description={t('parent.feesDesc')} />
       <div className="stat-row">
-        <Card size="small"><Statistic title="Khoản chưa đóng" value={unpaid.length} valueStyle={{ color: unpaid.length ? '#cf1322' : '#389e0d' }} /></Card>
-        <Card size="small"><Statistic title="Tổng cần đóng" value={unpaid.reduce((s, f) => s + Number(f.amount), 0)} formatter={(v) => formatMoney(v)} /></Card>
+        <Card size="small"><Statistic title={t('parent.unpaidItems')} value={unpaid.length} valueStyle={{ color: unpaid.length ? '#cf1322' : '#389e0d' }} /></Card>
+        <Card size="small"><Statistic title={t('parent.totalDue')} value={unpaid.reduce((s, f) => s + Number(f.amount), 0)} formatter={(v) => formatMoney(v)} /></Card>
       </div>
-      {!groups.length && <Card><Empty description="Chưa có khoản phí nào. Nếu tài khoản chưa liên kết với con, hãy liên hệ nhà trường." /></Card>}
+      {!groups.length && <Card><Empty description={t('parent.noFees')} /></Card>}
       <Space direction="vertical" size="middle" style={{ width: '100%' }}>
         {groups.map((g) => (
-          <Card key={g.studentId} title={`${g.studentName}${g.className ? ` · Lớp ${g.className}` : ''}`}>
+          <Card key={g.studentId} title={`${g.studentName}${g.className ? ` · ${t('student.classOf', { name: g.className })}` : ''}`}>
             <Table rowKey="id" size="small" dataSource={g.items} pagination={false} scroll={{ x: 640 }}
               columns={[
                 {
-                  title: 'Khoản thu', dataIndex: 'feeName',
+                  title: t('fee.fee'), dataIndex: 'feeName',
                   render: (v, f) => <div><strong>{v}</strong>{f.feeDescription && <div style={{ fontSize: 12, color: '#6b7590' }}>{f.feeDescription}</div>}</div>,
                 },
-                { title: 'Số tiền', dataIndex: 'amount', width: 120, align: 'right', render: formatMoney },
+                { title: t('fee.amount'), dataIndex: 'amount', width: 120, align: 'right', render: formatMoney },
                 {
-                  title: 'Hạn đóng', dataIndex: 'dueDate', width: 110,
+                  title: t('fee.dueDate'), dataIndex: 'dueDate', width: 110,
                   render: (v, f) => (v ? <span style={{ color: f.status === 'UNPAID' && dayjs(v).isBefore(dayjs(), 'day') ? '#cf1322' : undefined }}>{formatDate(v)}</span> : '—'),
                 },
                 {
-                  title: 'Trạng thái', dataIndex: 'status', width: 170,
+                  title: t('common.status'), dataIndex: 'status', width: 170,
                   render: (v, f) => <div><FeeStatusTag status={v} method={f.paidMethod} />{f.paidAt && <div style={{ fontSize: 12, color: '#6b7590' }}>{formatDateTime(f.paidAt)}</div>}</div>,
                 },
                 {
@@ -73,7 +75,7 @@ export default function ParentFeesPage() {
                   render: (_, f) => f.status === 'UNPAID' && (
                     <Button type="primary" icon={<WalletOutlined />} loading={paying === f.id} disabled={!!paying}
                       onClick={() => pay(f)} style={{ background: '#005baa' }}>
-                      Thanh toán VNPay
+                      {t('parent.payVnpay')}
                     </Button>
                   ),
                 },
@@ -82,7 +84,7 @@ export default function ParentFeesPage() {
         ))}
       </Space>
       <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
-        Môi trường demo dùng VNPay sandbox: chọn ngân hàng NCB, thẻ test 9704198526191432198, tên NGUYEN VAN A, ngày phát hành 07/15, OTP 123456. Không trừ tiền thật.
+        {t('parent.sandboxNote')}
       </Typography.Paragraph>
     </>
   )
