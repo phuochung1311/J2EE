@@ -95,7 +95,7 @@ public class MailTemplates {
                 <div style="margin:12px 0;padding:10px 14px;background:#f6f8ff;border-left:4px solid #4f6bed">
                   <div style="font-weight:600;margin-bottom:4px">Nhận xét của giáo viên chủ nhiệm</div>
                   <div>%s</div>
-                  <div style="color:#8a93a6;font-size:12px;margin-top:6px">Nhận xét do AI (Google Gemini) gợi ý dựa trên điểm số học kỳ.</div>
+                  <div style="color:#8a93a6;font-size:12px;margin-top:6px">Nhận xét do AI gợi ý dựa trên điểm số học kỳ.</div>
                 </div>
                 """.formatted(esc(aiComment));
     }
