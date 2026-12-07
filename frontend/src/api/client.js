@@ -30,3 +30,19 @@ export function errorMessage(error, fallback = 'Đã có lỗi xảy ra, vui lò
 }
 
 export default client
+
+/** Tải file (Excel...) từ API có JWT rồi lưu về máy. */
+export async function downloadFile(url, filename, params) {
+  const res = await client.get(url, { params, responseType: 'blob' })
+  const header = res.headers['content-disposition'] || ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(header)
+  const name = match ? decodeURIComponent(match[1]) : filename
+  const href = URL.createObjectURL(res.data)
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(href)
+}

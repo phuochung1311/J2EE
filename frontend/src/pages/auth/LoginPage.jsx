@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Card, Divider, Form, Input, Typography, Alert } from 'antd'
 import { LockOutlined, UserOutlined, GoogleOutlined } from '@ant-design/icons'
 import { useAuth } from '../../contexts/AuthContext'
@@ -19,7 +19,8 @@ export default function LoginPage() {
   const location = useLocation()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(location.state?.error || '')
+  const [params] = useSearchParams()
+  const [error, setError] = useState(location.state?.error || params.get('error') || '')
   const [info, setInfo] = useState(null)
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function LoginPage() {
         <div className="login-hero-inner">
           <div className="brand-mark big">HS</div>
           <h1>Sổ điểm và hồ sơ học sinh, trên một trang</h1>
-          <p>Giáo vụ quản lý hồ sơ và lớp học. Giáo viên chủ nhiệm nhập điểm. Phụ huynh xem kết quả và đóng học phí qua MoMo.</p>
+          <p>Giáo vụ quản lý hồ sơ và lớp học. Giáo viên chủ nhiệm nhập điểm. Phụ huynh xem kết quả và đóng học phí qua VNPay.</p>
           {info?.semesterName && <div className="login-semester">{info.semesterName}</div>}
           <div className="login-weights" aria-label="Hệ số điểm">
             <span>15 phút ×1</span><span>1 tiết ×2</span><span>Giữa kỳ ×2</span><span>Cuối kỳ ×3</span>

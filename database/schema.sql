@@ -4,6 +4,7 @@
 --   ADMIN (giao vu), TEACHER (giao vien chu nhiem), PARENT (phu huynh)
 -- =====================================================================
 
+SET NAMES utf8mb4;
 DROP DATABASE IF EXISTS school_j2ee;
 CREATE DATABASE school_j2ee CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE school_j2ee;
@@ -182,18 +183,18 @@ CREATE TABLE student_fees (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------
--- Giao dich thanh toan MoMo
+-- Giao dich thanh toan VNPay
 -- ---------------------------------------------------------------------
 CREATE TABLE payments (
     id              INT            NOT NULL AUTO_INCREMENT,
     student_fee_id  INT            NOT NULL,
     payer_id        INT            NULL,           -- phu huynh thanh toan
-    order_id        VARCHAR(64)    NOT NULL,       -- orderId gui sang MoMo
+    order_id        VARCHAR(64)    NOT NULL,       -- vnp_TxnRef gui sang VNPay
     request_id      VARCHAR(64)    NOT NULL,
     amount          DECIMAL(12,0)  NOT NULL,
-    method          VARCHAR(10)    NOT NULL DEFAULT 'MOMO',
+    method          VARCHAR(10)    NOT NULL DEFAULT 'VNPAY',
     status          VARCHAR(10)    NOT NULL DEFAULT 'PENDING',  -- PENDING | SUCCESS | FAILED
-    trans_id        VARCHAR(64)    NULL,           -- transId MoMo tra ve
+    trans_id        VARCHAR(64)    NULL,           -- vnp_TransactionNo VNPay tra ve
     result_code     INT            NULL,
     message         VARCHAR(255)   NULL,
     pay_url         VARCHAR(500)   NULL,

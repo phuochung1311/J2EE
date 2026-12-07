@@ -7,4 +7,6 @@ export const authApi = {
   me: () => client.get('/auth/me').then((r) => r.data),
   updateProfile: (body) => client.put('/auth/me', body).then((r) => r.data),
   changePassword: (body) => client.post('/auth/change-password', body),
+  forgotPassword: (email) => client.post('/auth/forgot-password', { email }).then((r) => r.data),
+  resetPassword: (token, newPassword) => client.post('/auth/reset-password', { token, newPassword }),
 }

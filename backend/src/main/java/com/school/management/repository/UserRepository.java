@@ -25,6 +25,9 @@ public interface UserRepository extends JpaRepository<User, Integer> {
 
     List<User> findByRole_Code(RoleCode code);
 
+    /** Tài khoản chưa có mật khẩu (tài khoản mẫu vừa nạp từ seed.sql). */
+    List<User> findByPasswordHashIsNull();
+
     long countByRole_Code(RoleCode code);
 
     @Query("""

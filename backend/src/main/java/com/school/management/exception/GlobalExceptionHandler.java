@@ -8,10 +8,18 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -37,6 +45,29 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ApiError> handleBadInput(Exception ex) {
         return ResponseEntity.badRequest().body(ApiError.of(400, "Dữ liệu gửi lên không đúng định dạng"));
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiError> handleTooLarge(MaxUploadSizeExceededException ex) {
+        return ResponseEntity.badRequest().body(ApiError.of(400, "File quá lớn (tối đa 10MB)"));
+    }
+
+    @ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
+    public ResponseEntity<ApiError> handleMissingFile(Exception ex) {
+        return ResponseEntity.badRequest().body(ApiError.of(400, "Vui lòng chọn file để tải lên"));
+    }
+
+    @ExceptionHandler({HttpMediaTypeNotSupportedException.class, HttpRequestMethodNotSupportedException.class,
+            NoResourceFoundException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ApiError> handleSpringMvc(Exception ex) {
+        int status = ((ErrorResponse) ex).getStatusCode().value();
+        String message = switch (status) {
+            case 404 -> "Không tìm thấy đường dẫn";
+            case 405 -> "Phương thức không được hỗ trợ";
+            case 415 -> "Kiểu dữ liệu gửi lên không được hỗ trợ";
+            default -> "Thiếu tham số bắt buộc";
+        };
+        return ResponseEntity.status(status).body(ApiError.of(status, message));
     }
 
     @ExceptionHandler(BadCredentialsException.class)

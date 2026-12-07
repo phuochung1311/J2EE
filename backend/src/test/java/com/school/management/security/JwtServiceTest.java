@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class JwtServiceTest {
 
     private static AppProperties props(String secret, long minutes) {
-        return new AppProperties("HK1", "http://localhost:5173", new AppProperties.Jwt(secret, minutes), null);
+        return new AppProperties("HK1", "http://localhost:5173", null, null, new AppProperties.Jwt(secret, minutes), null);
     }
 
     private static UserPrincipal teacher() {
