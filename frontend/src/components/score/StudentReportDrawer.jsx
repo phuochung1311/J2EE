@@ -3,10 +3,12 @@ import { App, Drawer, Skeleton, Space } from 'antd'
 import { errorMessage } from '../../api/client'
 import StudentReport from './StudentReport'
 import AiCommentPanel from './AiCommentPanel'
+import { useTranslation } from 'react-i18next'
 
 /** aiGenerate (tùy chọn): hàm gọi API nhận xét AI, chỉ trang GVCN truyền vào khi máy chủ đã bật AI. */
 export default function StudentReportDrawer({ studentId, loader, onClose, aiGenerate }) {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [report, setReport] = useState(null)
 
   useEffect(() => {
@@ -20,7 +22,7 @@ export default function StudentReportDrawer({ studentId, loader, onClose, aiGene
 
   return (
     <Drawer open={!!studentId} onClose={onClose} width={680}
-      title={report ? `Kết quả học tập · ${report.student.fullName} (${report.student.className || ''})` : 'Kết quả học tập'}>
+      title={report ? `${t('nav.results')} · ${report.student.fullName} (${report.student.className || ''})` : t('nav.results')}>
       {report ? (
         <Space direction="vertical" style={{ width: '100%' }} size="middle">
           <StudentReport report={report} compact />

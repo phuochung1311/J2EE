@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { App, Form, Input, Modal, Segmented, Select } from 'antd'
 import { classesApi } from '../api/admin'
 import { errorMessage } from '../api/client'
+import { useTranslation } from 'react-i18next'
 
 /** Thêm / sửa lớp và chọn GVCN. schoolClass = {} để thêm mới, null để đóng. */
 export default function ClassFormModal({ schoolClass, onClose, onSaved }) {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [form] = Form.useForm()
   const [teachers, setTeachers] = useState([])
   const [saving, setSaving] = useState(false)
@@ -26,7 +28,7 @@ export default function ClassFormModal({ schoolClass, onClose, onSaved }) {
     try {
       const body = { ...v, homeroomTeacherId: v.homeroomTeacherId ?? null }
       const saved = isEdit ? await classesApi.update(schoolClass.id, body) : await classesApi.create(body)
-      message.success(isEdit ? `Đã cập nhật lớp ${saved.name}` : `Đã tạo lớp ${saved.name}`)
+      message.success(isEdit ? t('class.updated', { name: saved.name }) : t('class.created', { name: saved.name }))
       onSaved(saved)
     } catch (e) {
       message.error(errorMessage(e))
@@ -36,35 +38,35 @@ export default function ClassFormModal({ schoolClass, onClose, onSaved }) {
   }
 
   // Giáo viên còn trống lên đầu, giáo viên đang chủ nhiệm lớp khác bị khóa và xếp cuối
-  const options = teachers.map((t) => {
-    const busy = !!t.classId && t.classId !== schoolClass?.id
+  const options = teachers.map((tc) => {
+    const busy = !!tc.classId && tc.classId !== schoolClass?.id
     return {
-      value: t.id,
+      value: tc.id,
       disabled: busy,
-      label: `${t.fullName} · ${t.email}${busy ? ` (đang CN ${t.className})` : ''}`,
+      label: `${tc.fullName} · ${tc.email}${busy ? ` (${t('class.busyWith', { name: tc.className })})` : ''}`,
     }
   }).sort((a, b) => Number(a.disabled) - Number(b.disabled))
 
   return (
-    <Modal title={isEdit ? `Sửa lớp ${schoolClass.name}` : 'Thêm lớp'} open={!!schoolClass} onCancel={onClose} onOk={save}
-      confirmLoading={saving} okText="Lưu" cancelText="Hủy" forceRender>
+    <Modal title={isEdit ? t('class.editTitle', { name: schoolClass.name }) : t('class.addTitle')} open={!!schoolClass} onCancel={onClose} onOk={save}
+      confirmLoading={saving} okText={t('common.save')} cancelText={t('common.cancel')} forceRender>
       <Form form={form} layout="vertical">
-        <Form.Item name="gradeLevel" label="Khối" rules={[{ required: true }]}>
-          <Segmented block options={[10, 11, 12].map((g) => ({ value: g, label: `Khối ${g}` }))} />
+        <Form.Item name="gradeLevel" label={t('class.gradeLevel')} rules={[{ required: true }]}>
+          <Segmented block options={[10, 11, 12].map((g) => ({ value: g, label: t('dashboard.grade', { grade: g }) }))} />
         </Form.Item>
-        <Form.Item name="name" label="Tên lớp" normalize={(v) => v?.toUpperCase()}
+        <Form.Item name="name" label={t('class.name')} normalize={(v) => v?.toUpperCase()}
           rules={[
-            { required: true, message: 'Vui lòng nhập tên lớp' },
-            { pattern: /^\s*1[0-2][A-Za-z]\d{1,2}\s*$/, message: 'Tên lớp có dạng 10A1, 11A2, 12A10...' },
+            { required: true, message: t('class.nameRequired') },
+            { pattern: /^\s*1[0-2][A-Za-z]\d{1,2}\s*$/, message: t('class.nameFormat') },
             ({ getFieldValue }) => ({
               validator: (_, v) => !v || v.trim().startsWith(String(getFieldValue('gradeLevel')))
-                ? Promise.resolve() : Promise.reject(new Error('Tên lớp phải bắt đầu bằng số khối')),
+                ? Promise.resolve() : Promise.reject(new Error(t('class.nameGrade'))),
             }),
           ]} dependencies={['gradeLevel']}>
-          <Input placeholder="Ví dụ 10A1" />
+          <Input placeholder={t('class.namePlaceholder')} />
         </Form.Item>
-        <Form.Item name="homeroomTeacherId" label="Giáo viên chủ nhiệm" extra="Mỗi giáo viên chỉ chủ nhiệm 1 lớp.">
-          <Select allowClear showSearch optionFilterProp="label" placeholder="Chưa phân công" options={options} />
+        <Form.Item name="homeroomTeacherId" label={t('enums.role.TEACHER')} extra={t('class.oneClassRule')}>
+          <Select allowClear showSearch optionFilterProp="label" placeholder={t('class.unassigned')} options={options} />
         </Form.Item>
       </Form>
     </Modal>

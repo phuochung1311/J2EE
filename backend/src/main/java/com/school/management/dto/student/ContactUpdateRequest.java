@@ -6,12 +6,12 @@ import jakarta.validation.constraints.Size;
 
 /** GVCN chỉ được sửa thông tin liên hệ của học sinh lớp mình. */
 public record ContactUpdateRequest(
-        @Pattern(regexp = "^$|^0\\d{9,10}$", message = "Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số")
+        @Pattern(regexp = "^$|^0\\d{9,10}$", message = "{validation.phone.pattern}")
         String phone,
-        @Email(message = "Email không hợp lệ")
+        @Email(message = "{validation.email.invalid}")
         @Size(max = 120)
         String email,
-        @Size(max = 255, message = "Địa chỉ tối đa 255 ký tự")
+        @Size(max = 255, message = "{validation.address.max}")
         String address
 ) {
 }

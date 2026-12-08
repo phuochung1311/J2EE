@@ -7,10 +7,12 @@ import StudentStatusTag from '../../components/student/StudentStatusTag'
 import { parentApi } from '../../api/parent'
 import { errorMessage } from '../../api/client'
 import { GENDER_LABELS, formatDate } from '../../utils/labels'
+import { useTranslation } from 'react-i18next'
 
 /** Phụ huynh xem hồ sơ và kết quả học tập của con. */
 export default function ParentScoresPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [children, setChildren] = useState(null)
   const [childId, setChildId] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -32,22 +34,22 @@ export default function ParentScoresPage() {
   }, [childId, message])
 
   if (!children) return <Card loading />
-  if (!children.length) return <Card><Empty description="Tài khoản chưa được liên kết với học sinh nào. Hãy liên hệ nhà trường." /></Card>
+  if (!children.length) return <Card><Empty description={t('parent.noChildren')} /></Card>
 
   const s = detail?.student
   return (
     <>
-      <PageHeader title="Kết quả học tập" description="Điểm từng môn, điểm trung bình và xếp loại học kỳ của con." />
+      <PageHeader title={t('nav.results')} description={t('parent.scoresDesc')} />
       <ChildPicker children={children} value={childId} onChange={setChildId} />
       {!report || !s ? <Card><Skeleton active /></Card> : (
         <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           <Card size="small" title={<Space>{s.fullName}<StudentStatusTag status={s.status} /></Space>}>
             <Descriptions size="small" column={{ xs: 1, sm: 2, md: 3 }}>
-              <Descriptions.Item label="Mã HS">{s.studentCode}</Descriptions.Item>
-              <Descriptions.Item label="Lớp">{s.className || '—'}</Descriptions.Item>
-              <Descriptions.Item label="GVCN">{detail.homeroomTeacherName ? `${detail.homeroomTeacherName}${detail.homeroomTeacherPhone ? ' · ' + detail.homeroomTeacherPhone : ''}` : '—'}</Descriptions.Item>
-              <Descriptions.Item label="Giới tính">{GENDER_LABELS[s.gender] || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Ngày sinh">{formatDate(s.dob) || '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('student.code')}>{s.studentCode}</Descriptions.Item>
+              <Descriptions.Item label={t('student.class')}>{s.className || '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('student.homeroomTeacher')}>{detail.homeroomTeacherName ? `${detail.homeroomTeacherName}${detail.homeroomTeacherPhone ? ' · ' + detail.homeroomTeacherPhone : ''}` : '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('profile.gender')}>{GENDER_LABELS[s.gender] || '—'}</Descriptions.Item>
+              <Descriptions.Item label={t('profile.dob')}>{formatDate(s.dob) || '—'}</Descriptions.Item>
             </Descriptions>
           </Card>
           <StudentReport report={report} />

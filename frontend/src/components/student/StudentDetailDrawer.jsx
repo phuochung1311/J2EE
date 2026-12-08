@@ -4,6 +4,7 @@ import { UserOutlined, PhoneOutlined, MailOutlined } from '@ant-design/icons'
 import { errorMessage } from '../../api/client'
 import { GENDER_LABELS, RELATIONSHIP_LABELS, formatDate } from '../../utils/labels'
 import StudentStatusTag from './StudentStatusTag'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Hồ sơ học sinh dạng drawer, dùng chung cho Admin / GVCN / Phụ huynh.
@@ -11,6 +12,7 @@ import StudentStatusTag from './StudentStatusTag'
  */
 export default function StudentDetailDrawer({ studentId, loader, onClose, extra }) {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [detail, setDetail] = useState(null)
   const [version, setVersion] = useState(0)
 
@@ -27,7 +29,7 @@ export default function StudentDetailDrawer({ studentId, loader, onClose, extra 
 
   const s = detail?.student
   return (
-    <Drawer open={!!studentId} onClose={onClose} width={520} title="Hồ sơ học sinh"
+    <Drawer open={!!studentId} onClose={onClose} width={520} title={t('student.profile')}
       extra={detail && extra ? extra(detail, () => setVersion((v) => v + 1)) : null}>
       {!s ? <Skeleton active /> : (
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
@@ -42,20 +44,20 @@ export default function StudentDetailDrawer({ studentId, loader, onClose, extra 
             </div>
           </Space>
           <Descriptions column={1} size="small" bordered styles={{ label: { width: 140 } }}>
-            <Descriptions.Item label="Lớp">{s.className || 'Chưa phân lớp'}</Descriptions.Item>
-            <Descriptions.Item label="GVCN">
+            <Descriptions.Item label={t('student.class')}>{s.className || t('student.noClass')}</Descriptions.Item>
+            <Descriptions.Item label={t('student.homeroomTeacher')}>
               {detail.homeroomTeacherName ? `${detail.homeroomTeacherName}${detail.homeroomTeacherPhone ? ' · ' + detail.homeroomTeacherPhone : ''}` : '—'}
             </Descriptions.Item>
-            <Descriptions.Item label="Giới tính">{GENDER_LABELS[s.gender] || '—'}</Descriptions.Item>
-            <Descriptions.Item label="Ngày sinh">{formatDate(s.dob) || '—'}</Descriptions.Item>
-            <Descriptions.Item label="Điện thoại">{s.phone || '—'}</Descriptions.Item>
-            <Descriptions.Item label="Email">{s.email || '—'}</Descriptions.Item>
-            <Descriptions.Item label="Địa chỉ">{s.address || '—'}</Descriptions.Item>
+            <Descriptions.Item label={t('profile.gender')}>{GENDER_LABELS[s.gender] || '—'}</Descriptions.Item>
+            <Descriptions.Item label={t('profile.dob')}>{formatDate(s.dob) || '—'}</Descriptions.Item>
+            <Descriptions.Item label={t('profile.phone')}>{s.phone || '—'}</Descriptions.Item>
+            <Descriptions.Item label={t('profile.email')}>{s.email || '—'}</Descriptions.Item>
+            <Descriptions.Item label={t('profile.address')}>{s.address || '—'}</Descriptions.Item>
           </Descriptions>
           <div>
-            <Typography.Title level={5}>Phụ huynh</Typography.Title>
+            <Typography.Title level={5}>{t('enums.role.PARENT')}</Typography.Title>
             <List size="small" bordered dataSource={detail.parents}
-              locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa liên kết tài khoản phụ huynh" /> }}
+              locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('student.noParents')} /> }}
               renderItem={(p) => (
                 <List.Item>
                   <List.Item.Meta title={`${p.fullName} (${RELATIONSHIP_LABELS[p.relationship]})`}

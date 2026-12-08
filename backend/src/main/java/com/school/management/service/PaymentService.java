@@ -29,12 +29,12 @@ public class PaymentService {
     /** Khoản phí của con phụ huynh đang đăng nhập và chưa đóng. */
     StudentFee requirePayableFee(Integer studentFeeId) {
         StudentFee sf = studentFeeRepository.findById(studentFeeId)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy khoản phí"));
+                .orElseThrow(() -> ApiException.notFound("payment.feeNotFound"));
         if (!parentStudentRepository.existsByParent_IdAndStudent_Id(CurrentUser.get().getId(), sf.getStudent().getId())) {
-            throw ApiException.forbidden("Bạn chỉ thanh toán được khoản phí của con mình");
+            throw ApiException.forbidden("payment.onlyOwnChild");
         }
         if (sf.getStatus() == FeeStatus.PAID) {
-            throw ApiException.conflict("Khoản phí này đã được thanh toán");
+            throw ApiException.conflict("payment.alreadyPaid");
         }
         return sf;
     }

@@ -10,11 +10,13 @@ import ImportStudentsModal from '../../components/student/ImportStudentsModal'
 import { classesApi, studentsApi } from '../../api/admin'
 import { errorMessage } from '../../api/client'
 import { GENDER_LABELS, STUDENT_STATUS, formatDate, statusOptions } from '../../utils/labels'
+import { useTranslation } from 'react-i18next'
 
 const UNASSIGNED = 'none'
 
 export default function StudentsPage() {
   const { message, modal } = App.useApp()
+  const { t } = useTranslation()
   const [params] = useSearchParams()
   const [classes, setClasses] = useState([])
   const [filter, setFilter] = useState({ classId: params.get('classId') ? Number(params.get('classId')) : undefined, status: undefined, keyword: '' })
@@ -65,13 +67,13 @@ export default function StudentsPage() {
   }
 
   const remove = (r) => modal.confirm({
-    title: `Xóa hồ sơ ${r.fullName}?`,
-    content: 'Điểm và các khoản phí chưa đóng của học sinh cũng bị xóa. Nếu học sinh nghỉ, nên đổi trạng thái thay vì xóa.',
-    okText: 'Xóa', okButtonProps: { danger: true }, cancelText: 'Hủy',
+    title: t('students.deleteTitle', { name: r.fullName }),
+    content: t('students.deleteHint'),
+    okText: t('common.delete'), okButtonProps: { danger: true }, cancelText: t('common.cancel'),
     onOk: async () => {
       try {
         await studentsApi.remove(r.id)
-        message.success('Đã xóa hồ sơ')
+        message.success(t('students.deleted'))
         load()
       } catch (e) {
         message.error(errorMessage(e))
@@ -80,28 +82,28 @@ export default function StudentsPage() {
   })
 
   const columns = [
-    { title: 'Mã HS', dataIndex: 'studentCode', width: 100 },
+    { title: t('student.code'), dataIndex: 'studentCode', width: 100 },
     {
-      title: 'Họ tên', dataIndex: 'fullName',
+      title: t('student.fullName'), dataIndex: 'fullName',
       render: (v, r) => <Typography.Link onClick={() => setViewing(r.id)} strong>{v}</Typography.Link>,
     },
-    { title: 'Giới tính', dataIndex: 'gender', width: 90, render: (v) => GENDER_LABELS[v], responsive: ['md'] },
-    { title: 'Ngày sinh', dataIndex: 'dob', width: 110, render: formatDate, responsive: ['md'] },
-    { title: 'Lớp', dataIndex: 'className', width: 80, render: (v) => v || <Typography.Text type="secondary">—</Typography.Text> },
-    { title: 'Điện thoại', dataIndex: 'phone', width: 120, responsive: ['lg'] },
-    { title: 'Trạng thái', dataIndex: 'status', width: 130, render: (v) => <StudentStatusTag status={v} /> },
+    { title: t('profile.gender'), dataIndex: 'gender', width: 90, render: (v) => GENDER_LABELS[v], responsive: ['md'] },
+    { title: t('profile.dob'), dataIndex: 'dob', width: 110, render: formatDate, responsive: ['md'] },
+    { title: t('student.class'), dataIndex: 'className', width: 80, render: (v) => v || <Typography.Text type="secondary">—</Typography.Text> },
+    { title: t('profile.phone'), dataIndex: 'phone', width: 120, responsive: ['lg'] },
+    { title: t('common.status'), dataIndex: 'status', width: 130, render: (v) => <StudentStatusTag status={v} /> },
     {
       title: '', key: 'a', width: 56, align: 'right',
       render: (_, r) => (
         <Dropdown trigger={['click']} menu={{
           items: [
-            { key: 'edit', icon: <EditOutlined />, label: 'Sửa hồ sơ' },
+            { key: 'edit', icon: <EditOutlined />, label: t('students.editProfile') },
             {
-              key: 'status', icon: <SwapOutlined />, label: 'Đổi trạng thái',
+              key: 'status', icon: <SwapOutlined />, label: t('students.changeStatus'),
               children: statusOptions.filter((o) => o.value !== r.status).map((o) => ({ key: `status:${o.value}`, label: o.label })),
             },
             { type: 'divider' },
-            { key: 'delete', icon: <DeleteOutlined />, label: 'Xóa', danger: true },
+            { key: 'delete', icon: <DeleteOutlined />, label: t('common.delete'), danger: true },
           ],
           onClick: ({ key }) => {
             if (key === 'edit') setEditing(r)
@@ -109,7 +111,7 @@ export default function StudentsPage() {
             else if (key.startsWith('status:')) changeStatus(r, key.split(':')[1])
           },
         }}>
-          <Button type="text" icon={<MoreOutlined />} aria-label="Thao tác" />
+          <Button type="text" icon={<MoreOutlined />} aria-label={t('common.actions')} />
         </Dropdown>
       ),
     },
@@ -117,30 +119,30 @@ export default function StudentsPage() {
 
   return (
     <>
-      <PageHeader title="Hồ sơ học sinh" description="Thông tin cá nhân, lớp và tình trạng học tập của học sinh"
+      <PageHeader title={t('nav.students')} description={t('students.desc')}
         extra={<Space wrap>
-          <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>Nhập Excel</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({})}>Thêm học sinh</Button>
+          <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>{t('students.importExcel')}</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing({})}>{t('student.addTitle')}</Button>
         </Space>} />
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
-          <Select allowClear showSearch optionFilterProp="label" placeholder="Tất cả lớp" style={{ width: 170 }}
+          <Select allowClear showSearch optionFilterProp="label" placeholder={t('students.allClasses')} style={{ width: 170 }}
             value={filter.classId} onChange={(v) => changeFilter({ classId: v })}
-            options={[{ value: UNASSIGNED, label: 'Chưa phân lớp' }, ...classes.map((c) => ({ value: c.id, label: `Lớp ${c.name}` }))]} />
-          <Select allowClear placeholder="Mọi trạng thái" style={{ width: 160 }} value={filter.status}
+            options={[{ value: UNASSIGNED, label: t('student.noClass') }, ...classes.map((c) => ({ value: c.id, label: t('student.classOf', { name: c.name }) }))]} />
+          <Select allowClear placeholder={t('students.allStatuses')} style={{ width: 160 }} value={filter.status}
             onChange={(v) => changeFilter({ status: v })} options={statusOptions} />
-          <Input.Search allowClear placeholder="Tìm theo tên hoặc mã HS" style={{ width: 260 }}
+          <Input.Search allowClear placeholder={t('students.search')} style={{ width: 260 }}
             onSearch={(v) => changeFilter({ keyword: v.trim() })} />
         </Space>
         <Table rowKey="id" columns={columns} dataSource={data.content} loading={loading} scroll={{ x: 720 }}
-          pagination={{ ...page, total: data.totalElements, showSizeChanger: true, showTotal: (t) => `${t} học sinh` }}
+          pagination={{ ...page, total: data.totalElements, showSizeChanger: true, showTotal: (n) => t('students.total', { count: n }) }}
           onChange={(p) => setPage({ current: p.current, pageSize: p.pageSize })} />
       </Card>
 
       <StudentFormModal student={editing} classes={classes} onClose={() => setEditing(null)}
         onSaved={() => { setEditing(null); load() }} />
       <StudentDetailDrawer studentId={viewing} loader={studentsApi.detail} onClose={() => setViewing(null)}
-        extra={(d) => <Button icon={<EditOutlined />} onClick={() => { setViewing(null); setEditing(d.student) }}>Sửa</Button>} />
+        extra={(d) => <Button icon={<EditOutlined />} onClick={() => { setViewing(null); setEditing(d.student) }}>{t('common.edit')}</Button>} />
       <ImportStudentsModal open={importing} onClose={() => setImporting(false)} onImported={load} />
     </>
   )

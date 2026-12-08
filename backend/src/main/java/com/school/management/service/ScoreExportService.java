@@ -5,6 +5,7 @@ import com.school.management.dto.score.ClassSummaryDto;
 import com.school.management.dto.score.ScoreRowDto;
 import com.school.management.dto.subject.SubjectDto;
 import com.school.management.entity.ScoreType;
+import com.school.management.i18n.Messages;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -18,7 +19,10 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Xuất bảng điểm lớp ra Excel: sheet tổng hợp + mỗi môn 1 sheet. */
+/**
+ * Xuất bảng điểm lớp ra Excel: sheet tổng hợp + mỗi môn 1 sheet.
+ * Tiêu đề cột, xếp loại, trạng thái theo ngôn ngữ của người dùng (Accept-Language); tên môn, tên lớp là dữ liệu nên giữ nguyên.
+ */
 @Service
 @RequiredArgsConstructor
 public class ScoreExportService {
@@ -36,12 +40,12 @@ public class ScoreExportService {
             Styles st = new Styles(wb);
 
             // ---- Sheet tổng hợp
-            Sheet sheet = wb.createSheet("Tổng hợp");
-            List<String> headers = new ArrayList<>(List.of("STT", "Mã HS", "Họ và tên"));
+            Sheet sheet = wb.createSheet(Messages.get("export.summarySheet"));
+            List<String> headers = baseHeaders();
             summary.subjects().forEach(s -> headers.add(s.name()));
-            headers.add("TB học kỳ");
-            headers.add("Xếp loại");
-            int r = title(sheet, st, "BẢNG TỔNG HỢP ĐIỂM LỚP " + summary.className(), headers.size());
+            headers.add(Messages.get("export.semesterAvg"));
+            headers.add(Messages.get("export.ranking"));
+            int r = title(sheet, st, Messages.get("export.summaryTitle", summary.className()), headers.size());
             header(sheet.createRow(r++), headers, st);
             int i = 1;
             for (ClassSummaryDto.Row row : summary.rows()) {
@@ -54,7 +58,7 @@ public class ScoreExportService {
                     number(x, col++, row.averages().get(subject.id()), st.number);
                 }
                 number(x, col++, row.semesterAverage(), st.numberBold);
-                text(x, col, row.ranking() == null ? "Chưa đủ điểm" : row.ranking(), st.cell);
+                text(x, col, Ranking.localize(row.ranking()), st.cell);
             }
             sheet.setColumnWidth(0, 6 * 256);
             sheet.setColumnWidth(1, 10 * 256);
@@ -68,12 +72,12 @@ public class ScoreExportService {
             for (SubjectDto subject : summary.subjects()) {
                 var sh = scoreService.sheet(classId, subject.id());
                 Sheet s = wb.createSheet(safeSheetName(subject.name()));
-                List<String> h = new ArrayList<>(List.of("STT", "Mã HS", "Họ và tên"));
+                List<String> h = baseHeaders();
                 for (ScoreType t : ScoreType.values()) {
-                    h.add(t.getLabel() + " (x" + t.getWeight() + ")");
+                    h.add(Messages.get("scoreType." + t.name()) + " (x" + t.getWeight() + ")");
                 }
-                h.add("TB môn");
-                int rr = title(s, st, "BẢNG ĐIỂM MÔN " + subject.name().toUpperCase() + " - LỚP " + summary.className(), h.size());
+                h.add(Messages.get("export.subjectAvg"));
+                int rr = title(s, st, Messages.get("export.subjectTitle", subject.name().toUpperCase(), summary.className()), h.size());
                 header(s.createRow(rr++), h, st);
                 int n = 1;
                 for (ScoreRowDto row : sh.rows()) {
@@ -134,11 +138,15 @@ public class ScoreExportService {
         c.setCellStyle(style);
     }
 
+    private static List<String> baseHeaders() {
+        return new ArrayList<>(List.of(Messages.get("export.no"), Messages.get("export.studentCode"),
+                Messages.get("export.fullName")));
+    }
+
+    /** Ghi chú sau tên học sinh không còn đang học, ví dụ " (thôi học)". */
     private static String note(String status) {
         return switch (status) {
-            case "SUSPENDED" -> " (bảo lưu)";
-            case "DROPPED" -> " (thôi học)";
-            case "TRANSFERRED" -> " (chuyển trường)";
+            case "SUSPENDED", "DROPPED", "TRANSFERRED" -> Messages.get("export.status." + status);
             default -> "";
         };
     }

@@ -2,25 +2,34 @@ import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Button, Card, Divider, Form, Input, Typography, Alert } from 'antd'
 import { LockOutlined, UserOutlined, GoogleOutlined } from '@ant-design/icons'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
+import LanguageSwitcher from '../../components/LanguageSwitcher'
 import { authApi } from '../../api/auth'
 import { API_URL, errorMessage } from '../../api/client'
 import './LoginPage.css'
 
-const DEMO = [
-  { role: 'Admin', username: 'admin' },
-  { role: 'GVCN 10A1', username: 'gv01' },
-  { role: 'Phụ huynh', username: 'phuhuynh' },
-]
+const GOOGLE_ERRORS = ['unverified', 'noAccount', 'locked', 'otherGoogle', 'failed']
 
 export default function LoginPage() {
   const { me, login } = useAuth()
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const location = useLocation()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [params] = useSearchParams()
-  const [error, setError] = useState(location.state?.error || params.get('error') || '')
+  const [error, setError] = useState(location.state?.error || '')
+  // Lỗi đăng nhập Google: backend gửi mã lỗi (errorCode) để hiện đúng ngôn ngữ đang chọn, error là câu tiếng Việt dự phòng
+  const [submitted, setSubmitted] = useState(false)
+  const googleCode = params.get('errorCode')
+  let googleError = null
+  if (!submitted) {
+    googleError = GOOGLE_ERRORS.includes(googleCode)
+      ? t(`auth.googleErrors.${googleCode}`, { email: params.get('email') || '' })
+      : params.get('error')
+  }
+  const shownError = error || googleError
   const [info, setInfo] = useState(null)
 
   useEffect(() => {
@@ -31,12 +40,13 @@ export default function LoginPage() {
 
   const onFinish = async ({ username, password }) => {
     setLoading(true)
+    setSubmitted(true)
     setError('')
     try {
       await login(username, password)
       navigate(location.state?.from || '/', { replace: true })
     } catch (e) {
-      setError(errorMessage(e, 'Không đăng nhập được, kiểm tra lại kết nối tới máy chủ'))
+      setError(errorMessage(e, t('auth.loginFailed')))
     } finally {
       setLoading(false)
     }
@@ -48,58 +58,45 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
+      <LanguageSwitcher className="auth-lang" />
       <section className="login-hero">
         <div className="login-hero-inner">
           <div className="brand-mark big">HS</div>
-          <h1>Sổ điểm và hồ sơ học sinh, trên một trang</h1>
-          <p>Giáo vụ quản lý hồ sơ và lớp học. Giáo viên chủ nhiệm nhập điểm. Phụ huynh xem kết quả và đóng học phí qua VNPay.</p>
+          <h1>{t('auth.heroTitle')}</h1>
+          <p>{t('auth.heroText')}</p>
           {info?.semesterName && <div className="login-semester">{info.semesterName}</div>}
-          <div className="login-weights" aria-label="Hệ số điểm">
-            <span>15 phút ×1</span><span>1 tiết ×2</span><span>Giữa kỳ ×2</span><span>Cuối kỳ ×3</span>
-          </div>
         </div>
       </section>
 
       <section className="login-form-wrap">
         <Card className="login-card" variant="borderless">
-          <Typography.Title level={3} style={{ marginTop: 0 }}>Đăng nhập</Typography.Title>
-          <Typography.Paragraph type="secondary">Dùng tài khoản nhà trường cấp hoặc Gmail đã đăng ký.</Typography.Paragraph>
+          <Typography.Title level={3} style={{ marginTop: 0 }}>{t('auth.login')}</Typography.Title>
+          <Typography.Paragraph type="secondary">{t('auth.loginHint')}</Typography.Paragraph>
 
-          {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+          {shownError && <Alert type="error" showIcon message={shownError} style={{ marginBottom: 16 }} />}
 
           <Form form={form} layout="vertical" onFinish={onFinish} requiredMark={false} size="large">
-            <Form.Item name="username" label="Tên đăng nhập hoặc email"
-              rules={[{ required: true, message: 'Vui lòng nhập tên đăng nhập' }]}>
-              <Input prefix={<UserOutlined />} autoComplete="username" placeholder="vd: gv01" />
+            <Form.Item name="username" label={t('auth.usernameOrEmail')}
+              rules={[{ required: true, message: t('auth.usernameRequired') }]}>
+              <Input prefix={<UserOutlined />} autoComplete="username" placeholder={t('auth.usernamePlaceholder')} />
             </Form.Item>
-            <Form.Item name="password" label="Mật khẩu" rules={[{ required: true, message: 'Vui lòng nhập mật khẩu' }]}>
+            <Form.Item name="password" label={t('auth.password')} rules={[{ required: true, message: t('auth.passwordRequired') }]}>
               <Input.Password prefix={<LockOutlined />} autoComplete="current-password" />
             </Form.Item>
             <div style={{ textAlign: 'right', marginTop: -8, marginBottom: 16 }}>
-              <Typography.Link onClick={() => navigate('/forgot-password')}>Quên mật khẩu?</Typography.Link>
+              <Typography.Link onClick={() => navigate('/forgot-password')}>{t('auth.forgotLink')}</Typography.Link>
             </div>
-            <Button type="primary" htmlType="submit" block loading={loading}>Đăng nhập</Button>
+            <Button type="primary" htmlType="submit" block loading={loading}>{t('auth.login')}</Button>
           </Form>
 
-          <Divider plain>hoặc</Divider>
+          <Divider plain>{t('auth.or')}</Divider>
           <Button block size="large" icon={<GoogleOutlined />} onClick={googleLogin}
             disabled={info && !info.googleLoginEnabled}>
-            Đăng nhập bằng Google
+            {t('auth.loginGoogle')}
           </Button>
           {info && !info.googleLoginEnabled && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>Đăng nhập Google chưa được cấu hình trên máy chủ.</Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('auth.googleDisabled')}</Typography.Text>
           )}
-
-          <div className="demo-accounts">
-            <Typography.Text type="secondary">Tài khoản mẫu (mật khẩu 123456):</Typography.Text>
-            <div className="demo-list">
-              {DEMO.map((d) => (
-                <Button key={d.username} size="small" onClick={() => form.setFieldsValue({ username: d.username, password: '123456' })}>
-                  {d.role}
-                </Button>
-              ))}
-            </div>
-          </div>
         </Card>
       </section>
     </div>

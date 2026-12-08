@@ -12,9 +12,9 @@ import java.math.BigDecimal;
 public record ScoreEntry(
         @NotNull Integer studentId,
         @NotNull ScoreType scoreType,
-        @DecimalMin(value = "0", message = "Điểm phải từ 0 đến 10")
-        @DecimalMax(value = "10", message = "Điểm phải từ 0 đến 10")
-        @Digits(integer = 2, fraction = 2, message = "Điểm tối đa 2 chữ số thập phân")
+        @DecimalMin(value = "0", message = "{validation.score.range}")
+        @DecimalMax(value = "10", message = "{validation.score.range}")
+        @Digits(integer = 2, fraction = 2, message = "{validation.score.digits}")
         BigDecimal value
 ) {
 }

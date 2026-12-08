@@ -51,7 +51,7 @@ public class ScoreService {
     public ScoreSheetDto save(Integer classId, SaveScoresRequest req) {
         Subject subject = findSubject(req.subjectId());
         if (!subject.isActive()) {
-            throw ApiException.badRequest("Môn " + subject.getName() + " đã ngừng dạy, không nhập điểm được");
+            throw ApiException.badRequest("score.subjectInactive", subject.getName());
         }
         Map<Integer, Student> students = students(classId).stream()
                 .collect(Collectors.toMap(Student::getId, s -> s));
@@ -64,10 +64,10 @@ public class ScoreService {
         for (ScoreEntry e : req.entries()) {
             Student s = students.get(e.studentId());
             if (s == null) {
-                throw ApiException.badRequest("Học sinh (id " + e.studentId() + ") không thuộc lớp này");
+                throw ApiException.badRequest("score.studentNotInClass", e.studentId());
             }
             if (s.getStatus() != StudentStatus.STUDYING) {
-                throw ApiException.badRequest(s.getFullName() + " không còn đang học nên không nhập điểm được");
+                throw ApiException.badRequest("score.studentNotStudying", s.getFullName());
             }
             Score current = existing.get(key(s.getId(), e.scoreType()));
             if (e.value() == null) {
@@ -130,7 +130,7 @@ public class ScoreService {
     @Transactional(readOnly = true)
     public StudentReportDto studentReport(Integer studentId) {
         Student student = studentRepository.findById(studentId)
-                .orElseThrow(() -> ApiException.notFound("Không tìm thấy học sinh"));
+                .orElseThrow(() -> ApiException.notFound("student.notFound"));
         List<Subject> subjects = subjectRepository.findByActiveTrueOrderByIdAsc();
         Map<Integer, Map<ScoreType, BigDecimal>> bySubject = new HashMap<>();
         for (Score sc : scoreRepository.findByStudentIdWithSubject(student.getId())) {
@@ -158,11 +158,11 @@ public class ScoreService {
     }
 
     public SchoolClass findClass(Integer id) {
-        return classRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy lớp"));
+        return classRepository.findById(id).orElseThrow(() -> ApiException.notFound("class.notFound"));
     }
 
     private Subject findSubject(Integer id) {
-        return subjectRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy môn học"));
+        return subjectRepository.findById(id).orElseThrow(() -> ApiException.notFound("subject.notFound"));
     }
 
     private static String key(Integer studentId, ScoreType type) {

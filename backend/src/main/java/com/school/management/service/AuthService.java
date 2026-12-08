@@ -66,10 +66,10 @@ public class AuthService {
         // Tài khoản chỉ đăng nhập Google chưa có mật khẩu: cho đặt mật khẩu lần đầu
         if (user.getPasswordHash() != null) {
             if (req.currentPassword() == null || !passwordEncoder.matches(req.currentPassword(), user.getPasswordHash())) {
-                throw ApiException.badRequest("Mật khẩu hiện tại không đúng");
+                throw ApiException.badRequest("auth.wrongCurrentPassword");
             }
             if (passwordEncoder.matches(req.newPassword(), user.getPasswordHash())) {
-                throw ApiException.badRequest("Mật khẩu mới phải khác mật khẩu hiện tại");
+                throw ApiException.badRequest("auth.samePassword");
             }
         }
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
@@ -87,7 +87,7 @@ public class AuthService {
     }
 
     private User findUser(Integer id) {
-        return userRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy tài khoản"));
+        return userRepository.findById(id).orElseThrow(() -> ApiException.notFound("user.notFound"));
     }
 
     private static String blankToNull(String s) {

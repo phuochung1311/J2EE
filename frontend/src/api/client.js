@@ -1,14 +1,16 @@
 import axios from 'axios'
+import i18n, { currentLang } from '../i18n'
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 export const TOKEN_KEY = 'qlhs_token'
 
 const client = axios.create({ baseURL: API_URL })
 
-// Gắn JWT vào mọi request
+// Gắn JWT và ngôn ngữ đang dùng vào mọi request (backend trả thông báo lỗi theo Accept-Language)
 client.interceptors.request.use((config) => {
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) config.headers.Authorization = `Bearer ${token}`
+  config.headers['Accept-Language'] = currentLang()
   return config
 })
 
@@ -24,9 +26,9 @@ client.interceptors.response.use(
   },
 )
 
-/** Lấy thông báo lỗi tiếng Việt từ response của backend. */
-export function errorMessage(error, fallback = 'Đã có lỗi xảy ra, vui lòng thử lại') {
-  return error?.response?.data?.message || fallback
+/** Lấy thông báo lỗi (đã dịch theo Accept-Language) từ response của backend. */
+export function errorMessage(error, fallback) {
+  return error?.response?.data?.message || fallback || i18n.t('common.errorGeneric')
 }
 
 export default client

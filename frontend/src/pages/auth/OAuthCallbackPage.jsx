@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Spin } from 'antd'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
 import './LoginPage.css'
 
@@ -9,6 +10,7 @@ export default function OAuthCallbackPage() {
   const { acceptToken } = useAuth()
   const navigate = useNavigate()
   const done = useRef(false)
+  const { t } = useTranslation()
 
   useEffect(() => {
     if (done.current) return
@@ -17,13 +19,13 @@ export default function OAuthCallbackPage() {
     // Xóa token khỏi thanh địa chỉ / lịch sử trình duyệt
     window.history.replaceState(null, '', window.location.pathname)
     if (!token) {
-      navigate('/login?error=' + encodeURIComponent('Không nhận được thông tin đăng nhập từ Google'), { replace: true })
+      navigate('/login?error=' + encodeURIComponent(t('auth.googleNoToken')), { replace: true })
       return
     }
     acceptToken(token)
       .then(() => navigate('/', { replace: true }))
-      .catch(() => navigate('/login?error=' + encodeURIComponent('Đăng nhập Google không thành công'), { replace: true }))
-  }, [acceptToken, navigate])
+      .catch(() => navigate('/login?error=' + encodeURIComponent(t('auth.googleFailed')), { replace: true }))
+  }, [acceptToken, navigate, t])
 
-  return <div className="auth-simple"><Spin size="large" tip="Đang đăng nhập..."><div style={{ width: 120, height: 60 }} /></Spin></div>
+  return <div className="auth-simple"><Spin size="large" tip={t('auth.signingIn')}><div style={{ width: 120, height: 60 }} /></Spin></div>
 }

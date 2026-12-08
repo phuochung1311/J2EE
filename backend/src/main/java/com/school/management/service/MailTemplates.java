@@ -57,7 +57,7 @@ public class MailTemplates {
     }
 
     /** Bảng điểm học kỳ gửi phụ huynh. */
-    public boolean sendScoreReport(User parent, StudentReportDto report, String teacherName, String aiComment) {
+    public boolean sendScoreReport(User parent, StudentReportDto report, String teacherName, String comment) {
         StringBuilder rows = new StringBuilder();
         for (var s : report.subjects()) {
             rows.append("<tr><td style=\"border:1px solid #e6e9f0\">").append(esc(s.subjectName())).append("</td>");
@@ -82,22 +82,24 @@ public class MailTemplates {
                 """.formatted(esc(parent.getFullName()), esc(teacherName), esc(report.semesterName()),
                 esc(st.fullName()), esc(st.studentCode()), esc(st.className()), head, rows,
                 avg(report.semesterAverage()), report.ranking() == null ? "Chưa đủ điểm" : esc(report.ranking()),
-                commentBlock(aiComment), props.frontendUrl());
+                commentBlock(comment), props.frontendUrl());
         return mailService.send(parent.getEmail(), "Kết quả học tập của " + st.fullName(), wrap(body));
     }
 
-    /** Nhận xét AI luôn được escape HTML: AI có trả về thẻ HTML/script thì cũng chỉ hiện như chữ thường. */
-    private static String commentBlock(String aiComment) {
-        if (aiComment == null || aiComment.isBlank()) {
+    /**
+     * Nhận xét của GVCN (AI gợi ý, GV đã xem và sửa). Luôn escape HTML: có thẻ HTML/script thì cũng chỉ hiện như chữ thường.
+     * Xuống dòng của GV được giữ bằng thẻ br (thêm sau khi escape).
+     */
+    static String commentBlock(String comment) {
+        if (comment == null || comment.isBlank()) {
             return "";
         }
         return """
                 <div style="margin:12px 0;padding:10px 14px;background:#f6f8ff;border-left:4px solid #4f6bed">
                   <div style="font-weight:600;margin-bottom:4px">Nhận xét của giáo viên chủ nhiệm</div>
                   <div>%s</div>
-                  <div style="color:#8a93a6;font-size:12px;margin-top:6px">Nhận xét do AI (Google Gemini) gợi ý dựa trên điểm số học kỳ.</div>
                 </div>
-                """.formatted(esc(aiComment));
+                """.formatted(esc(comment.strip()).replace("\n", "<br>"));
     }
 
     private static String avg(java.math.BigDecimal v) {

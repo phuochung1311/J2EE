@@ -28,6 +28,15 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB
+  # Đa ngôn ngữ: messages.properties (tiếng Việt, mặc định), messages_en (English), messages_ja (日本語)
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+    use-code-as-default-message: true
+  web:
+    locale: vi                    # không có header Accept-Language thì trả tiếng Việt
+    locale-resolver: accept-header
   # Spring AI + Google Gemini (Gemini Developer API). GEMINI_API_KEY trống thì AI tự tắt (AiEnvironmentPostProcessor)
   ai:
     google:

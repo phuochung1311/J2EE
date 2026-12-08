@@ -53,7 +53,7 @@ public class StudentService {
         } else {
             code = code.toUpperCase();
             if (studentRepository.existsByStudentCodeIgnoreCase(code)) {
-                throw ApiException.conflict("Mã học sinh '" + code + "' đã tồn tại");
+                throw ApiException.conflict("student.codeExists", code);
             }
         }
         Student s = Student.builder().studentCode(code).build();
@@ -68,7 +68,7 @@ public class StudentService {
         if (code != null && !code.equalsIgnoreCase(s.getStudentCode())) {
             code = code.toUpperCase();
             if (studentRepository.existsByStudentCodeIgnoreCase(code)) {
-                throw ApiException.conflict("Mã học sinh '" + code + "' đã tồn tại");
+                throw ApiException.conflict("student.codeExists", code);
             }
             s.setStudentCode(code);
         }
@@ -87,8 +87,7 @@ public class StudentService {
     public void delete(Integer id) {
         Student s = find(id);
         if (studentFeeRepository.existsByStudent_IdAndStatus(id, FeeStatus.PAID)) {
-            throw ApiException.conflict("Học sinh " + s.getFullName()
-                    + " đã có khoản phí đã thanh toán nên không xóa được. Hãy đổi trạng thái sang 'Thôi học' hoặc 'Chuyển trường'.");
+            throw ApiException.conflict("student.hasPaidFees", s.getFullName());
         }
         // Điểm, khoản phí chưa đóng, liên kết phụ huynh bị xóa theo (ON DELETE CASCADE trong CSDL).
         studentRepository.delete(s);
@@ -108,7 +107,7 @@ public class StudentService {
             s.setSchoolClass(null);
         } else {
             s.setSchoolClass(classRepository.findById(req.classId())
-                    .orElseThrow(() -> ApiException.badRequest("Lớp không tồn tại")));
+                    .orElseThrow(() -> ApiException.badRequest("class.notExists")));
         }
     }
 
@@ -118,7 +117,7 @@ public class StudentService {
     @Transactional(readOnly = true)
     public SchoolClass requireMyClass() {
         return classRepository.findByHomeroomTeacher_Id(CurrentUser.get().getId())
-                .orElseThrow(() -> ApiException.notFound("Bạn chưa được phân công chủ nhiệm lớp nào"));
+                .orElseThrow(() -> ApiException.notFound("student.noHomeroom"));
     }
 
     @Transactional(readOnly = true)
@@ -149,7 +148,7 @@ public class StudentService {
         SchoolClass c = requireMyClass();
         Student s = find(studentId);
         if (s.getSchoolClass() == null || !s.getSchoolClass().getId().equals(c.getId())) {
-            throw ApiException.forbidden("Học sinh này không thuộc lớp " + c.getName() + " bạn chủ nhiệm");
+            throw ApiException.forbidden("student.notInYourClass", c.getName());
         }
         return s;
     }
@@ -171,7 +170,7 @@ public class StudentService {
     @Transactional(readOnly = true)
     public Student requireMyChild(Integer studentId) {
         if (!parentStudentRepository.existsByParent_IdAndStudent_Id(CurrentUser.get().getId(), studentId)) {
-            throw ApiException.forbidden("Bạn chỉ xem được thông tin của con mình");
+            throw ApiException.forbidden("student.onlyOwnChild");
         }
         return find(studentId);
     }
@@ -186,7 +185,7 @@ public class StudentService {
     }
 
     public Student find(Integer id) {
-        return studentRepository.findById(id).orElseThrow(() -> ApiException.notFound("Không tìm thấy học sinh"));
+        return studentRepository.findById(id).orElseThrow(() -> ApiException.notFound("student.notFound"));
     }
 
     private static String blankToNull(String s) {

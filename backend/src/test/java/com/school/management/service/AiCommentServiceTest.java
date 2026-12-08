@@ -43,14 +43,13 @@ class AiCommentServiceTest {
     void setUp() {
         chatClient = mock(ChatClient.class, Answers.RETURNS_DEEP_STUBS);
         ChatClient.Builder builder = mock(ChatClient.Builder.class);
-        when(builder.defaultSystem(anyString())).thenReturn(builder);
         when(builder.build()).thenReturn(chatClient);
         service = new AiCommentService(provider(builder), new AiRateLimiter(new AiProperties(3, 100, 5)),
                 new AiProperties(3, 100, 5));
     }
 
     private void aiAnswers(String text) {
-        when(chatClient.prompt().user(anyString()).call().content()).thenReturn(text);
+        when(chatClient.prompt().system(anyString()).user(anyString()).call().content()).thenReturn(text);
     }
 
     private static StudentReportDto report(int studentId, String toan) {
@@ -82,7 +81,7 @@ class AiCommentServiceTest {
         assertThat(first.fromCache()).isFalse();
         assertThat(second.fromCache()).isTrue();
         assertThat(second.comment()).isEqualTo("Em học tốt môn Toán.");
-        verify(chatClient.prompt().user(anyString()).call(), times(1)).content();
+        verify(chatClient.prompt().system(anyString()).user(anyString()).call(), times(1)).content();
     }
 
     @Test
@@ -120,20 +119,19 @@ class AiCommentServiceTest {
     }
 
     @Test
-    @DisplayName("AI lỗi: API báo 502; khi gửi email thì bỏ qua nhận xét, không làm hỏng việc gửi")
+    @DisplayName("AI lỗi: API báo 502")
     void aiErrorFallsBack() {
-        when(chatClient.prompt().user(anyString()).call().content()).thenThrow(new RuntimeException("network down"));
+        when(chatClient.prompt().system(anyString()).user(anyString()).call().content()).thenThrow(new RuntimeException("network down"));
 
         assertThatThrownBy(() -> service.commentFor(report(1, "8"), 10, false))
                 .isInstanceOf(ApiException.class)
                 .extracting(e -> ((ApiException) e).getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
-        assertThat(service.tryCommentFor(report(1, "8"), 10)).isEmpty();
     }
 
     @Test
     @DisplayName("Gemini hết hạn mức (429 RESOURCE_EXHAUSTED) được báo rõ")
     void quotaExceeded() {
-        when(chatClient.prompt().user(anyString()).call().content())
+        when(chatClient.prompt().system(anyString()).user(anyString()).call().content())
                 .thenThrow(new RuntimeException("429 RESOURCE_EXHAUSTED: quota"));
 
         assertThatThrownBy(() -> service.commentFor(report(1, "8"), 10, false))
@@ -141,7 +139,7 @@ class AiCommentServiceTest {
     }
 
     @Test
-    @DisplayName("Không có GEMINI_API_KEY: AI tắt, API báo 503, gửi email vẫn chạy (không có nhận xét)")
+    @DisplayName("Không có GEMINI_API_KEY: AI tắt, API báo 503")
     void disabledWithoutKey() {
         var off = new AiCommentService(provider(null), new AiRateLimiter(new AiProperties(3, 100, 5)),
                 new AiProperties(3, 100, 5));
@@ -149,7 +147,6 @@ class AiCommentServiceTest {
         assertThat(off.isEnabled()).isFalse();
         assertThatThrownBy(() -> off.commentFor(report(1, "8"), 10, false))
                 .extracting(e -> ((ApiException) e).getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
-        assertThat(off.tryCommentFor(report(1, "8"), 10)).isEmpty();
     }
 
     @Test
@@ -166,16 +163,43 @@ class AiCommentServiceTest {
     void emptyAnswerIsError() {
         aiAnswers("  ");
 
-        assertThat(service.tryCommentFor(report(1, "8"), 10)).isEmpty();
+        assertThatThrownBy(() -> service.commentFor(report(1, "8"), 10, false)).isInstanceOf(ApiException.class);
     }
 
     @Test
     @DisplayName("Key sai: báo rõ cần kiểm tra GEMINI_API_KEY (lỗi gốc nằm sâu trong chuỗi nguyên nhân)")
     void invalidKey() {
-        when(chatClient.prompt().user(anyString()).call().content()).thenThrow(new RuntimeException("Failed to generate content",
+        when(chatClient.prompt().system(anyString()).user(anyString()).call().content()).thenThrow(new RuntimeException("Failed to generate content",
                 new IllegalStateException("400 . API key not valid. Please pass a valid API key.")));
 
         assertThatThrownBy(() -> service.commentFor(report(1, "8"), 10, false))
                 .hasMessageContaining("GEMINI_API_KEY");
+    }
+
+    @Test
+    @DisplayName("Đa ngôn ngữ: system prompt đổi ngôn ngữ viết và cách gọi học sinh, mã lạ coi như tiếng Việt")
+    void systemPromptByLanguage() {
+        assertThat(AiCommentService.systemPrompt("vi")).contains("Viết bằng tiếng Việt", "\"em\"");
+        assertThat(AiCommentService.systemPrompt("en")).contains("tiếng Anh (English)", "\"your child\"");
+        assertThat(AiCommentService.systemPrompt("ja")).contains("日本語", "お子様");
+        assertThat(AiCommentService.systemPrompt("fr")).isEqualTo(AiCommentService.systemPrompt("vi"));
+        assertThat(AiCommentService.systemPrompt("en")).doesNotContain("%");
+    }
+
+    @Test
+    @DisplayName("Đa ngôn ngữ: cache tách theo ngôn ngữ (bản tiếng Việt cho email không lẫn với bản tiếng Anh)")
+    void cachePerLanguage() {
+        aiAnswers("Nhận xét");
+
+        service.commentFor(report(1, "8.5"), 10, false, "vi");
+        var en = service.commentFor(report(1, "8.5"), 10, false, "en");
+        var viAgain = service.commentFor(report(1, "8.5"), 10, false, "vi");
+
+        assertThat(en.fromCache()).isFalse();
+        assertThat(viAgain.fromCache()).isTrue();
+        assertThat(viAgain.comment()).isEqualTo("Nhận xét");
+        assertThat(AiCommentService.cacheKey(report(1, "8.5"), "en"))
+                .isNotEqualTo(AiCommentService.cacheKey(report(1, "8.5"), "vi"));
+        verify(chatClient.prompt().system(anyString()).user(anyString()).call(), times(2)).content();
     }
 }

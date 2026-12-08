@@ -7,10 +7,12 @@ import ClassSummary from '../../components/score/ClassSummary'
 import StudentReportDrawer from '../../components/score/StudentReportDrawer'
 import { adminScoresApi, classesApi, subjectsApi } from '../../api/admin'
 import { downloadFile, errorMessage } from '../../api/client'
+import { useTranslation } from 'react-i18next'
 
 /** Admin xem bảng điểm mọi lớp (chỉ xem). */
 export default function AdminScoresPage() {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const [classes, setClasses] = useState([])
   const [subjects, setSubjects] = useState([])
   const [classId, setClassId] = useState(null)
@@ -41,21 +43,21 @@ export default function AdminScoresPage() {
 
   return (
     <>
-      <PageHeader title="Bảng điểm" description="Xem điểm và xếp loại của các lớp. Việc nhập điểm do giáo viên chủ nhiệm thực hiện."
+      <PageHeader title={t('nav.scores')} description={t('adminScores.desc')}
         extra={<Button icon={<DownloadOutlined />} disabled={!classId}
           onClick={() => downloadFile('/admin/scores/export', `bang-diem-${cls?.name}.xlsx`, { classId }).catch((e) => message.error(errorMessage(e)))}>
-          Xuất Excel lớp {cls?.name}
+          {t('adminScores.export', { name: cls?.name ?? '' })}
         </Button>} />
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
           <Select showSearch optionFilterProp="label" style={{ width: 220 }} value={classId} onChange={setClassId}
-            options={classes.map((c) => ({ value: c.id, label: `Lớp ${c.name} · ${c.teacherName || 'chưa có GVCN'}` }))} />
-          <Segmented value={view} onChange={setView} options={[{ value: 'summary', label: 'Tổng hợp' }, { value: 'subject', label: 'Theo môn' }]} />
+            options={classes.map((c) => ({ value: c.id, label: `${t('student.classOf', { name: c.name })} · ${c.teacherName || t('adminScores.noTeacher')}` }))} />
+          <Segmented value={view} onChange={setView} options={[{ value: 'summary', label: t('adminScores.summary') }, { value: 'subject', label: t('adminScores.bySubject') }]} />
           {view === 'subject' && (
             <Select style={{ width: 180 }} value={subjectId} onChange={setSubjectId} options={subjects.map((s) => ({ value: s.id, label: s.name }))} />
           )}
         </Space>
-        {!classId ? <Empty description="Chưa có lớp nào" />
+        {!classId ? <Empty description={t('adminScores.noClasses')} />
           : view === 'summary'
             ? <ClassSummary summary={summary} loading={loading} onOpenStudent={setViewing} />
             : <ScoreSheet sheet={sheet} loading={loading} onOpenStudent={setViewing} />}

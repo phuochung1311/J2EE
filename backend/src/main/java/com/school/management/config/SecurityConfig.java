@@ -2,6 +2,7 @@ package com.school.management.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.school.management.exception.ApiError;
+import com.school.management.i18n.Messages;
 import com.school.management.security.GoogleLoginHandler;
 import com.school.management.security.JwtAuthenticationFilter;
 import jakarta.servlet.http.HttpServletResponse;
@@ -65,8 +66,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/parent/**").hasRole("PARENT")
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
-                        .authenticationEntryPoint((req, res, ex) -> writeError(res, 401, "Bạn chưa đăng nhập hoặc phiên đăng nhập đã hết hạn"))
-                        .accessDeniedHandler((req, res, ex) -> writeError(res, 403, "Bạn không có quyền truy cập chức năng này")))
+                        .authenticationEntryPoint((req, res, ex) -> writeError(res, 401, Messages.get(req, "error.unauthenticated")))
+                        .accessDeniedHandler((req, res, ex) -> writeError(res, 403, Messages.get(req, "error.accessDenied"))))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         if (props.googleLoginEnabled()) {
             // Session chỉ được tạo trong lúc chuyển hướng qua Google (lưu state chống CSRF), API vẫn dùng JWT

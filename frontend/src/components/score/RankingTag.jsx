@@ -1,6 +1,8 @@
 import { Tag } from 'antd'
-import { RANKING_COLORS } from '../../utils/labels'
+import { useTranslation } from 'react-i18next'
+import { RANKING_COLORS, rankingLabel } from '../../utils/labels'
 
 export default function RankingTag({ ranking }) {
-  return ranking ? <Tag color={RANKING_COLORS[ranking]}>{ranking}</Tag> : <Tag>Chưa đủ điểm</Tag>
+  useTranslation() // vẽ lại khi đổi ngôn ngữ
+  return ranking ? <Tag color={RANKING_COLORS[ranking]}>{rankingLabel(ranking)}</Tag> : <Tag>{rankingLabel(null)}</Tag>
 }

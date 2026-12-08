@@ -10,10 +10,12 @@ import { parentApi } from '../../api/parent'
 import { errorMessage } from '../../api/client'
 import { formatMoney } from '../../utils/labels'
 import { useAuth } from '../../contexts/AuthContext'
+import { useTranslation } from 'react-i18next'
 
 /** Phụ huynh: mỗi con 1 thẻ tóm tắt điểm TB, xếp loại và học phí còn nợ. */
 export default function ParentDashboard() {
   const { message } = App.useApp()
+  const { t } = useTranslation()
   const { user } = useAuth()
   const navigate = useNavigate()
   const [cards, setCards] = useState(null)
@@ -31,8 +33,8 @@ export default function ParentDashboard() {
   if (!cards) return <Card loading />
   return (
     <>
-      <PageHeader title={`Xin chào, ${user?.fullName ?? ''}`} description="Tóm tắt kết quả học tập và học phí của con trong học kỳ." />
-      {!cards.length && <Card><Empty description="Tài khoản chưa được liên kết với học sinh nào. Hãy liên hệ nhà trường." /></Card>}
+      <PageHeader title={t('dashboard.hello', { name: user?.fullName ?? '' })} description={t('dashboard.parentDesc')} />
+      {!cards.length && <Card><Empty description={t('parent.noChildren')} /></Card>}
       <Row gutter={[16, 16]}>
         {cards.map(({ child, report, unpaidCount, unpaidAmount }) => (
           <Col xs={24} md={12} key={child.id}>
@@ -41,18 +43,18 @@ export default function ParentDashboard() {
                 <Avatar size={48} icon={<UserOutlined />} style={{ background: child.gender === 'FEMALE' ? '#e86fa5' : '#1f6feb' }} />
                 <div>
                   <Typography.Title level={4} style={{ margin: 0 }}>{child.fullName}</Typography.Title>
-                  <Space size={6} wrap><Typography.Text type="secondary">{child.studentCode} · Lớp {child.className || '—'}</Typography.Text><StudentStatusTag status={child.status} /></Space>
+                  <Space size={6} wrap><Typography.Text type="secondary">{child.studentCode} · {t('student.classOf', { name: child.className || '—' })}</Typography.Text><StudentStatusTag status={child.status} /></Space>
                 </div>
               </Space>
               <Row gutter={16} style={{ marginTop: 20 }}>
-                <Col span={8}><Typography.Text type="secondary">Điểm TB HK</Typography.Text><div style={{ fontSize: 22 }}><AverageText value={report.semesterAverage} strong /></div></Col>
-                <Col span={8}><Typography.Text type="secondary">Xếp loại</Typography.Text><div style={{ marginTop: 6 }}><RankingTag ranking={report.ranking} /></div></Col>
-                <Col span={8}><Typography.Text type="secondary">Chưa đóng</Typography.Text>
-                  <div style={{ fontSize: 16, fontWeight: 600, color: unpaidCount ? '#cf1322' : '#389e0d', marginTop: 4 }}>{unpaidCount ? formatMoney(unpaidAmount) : 'Đã đóng đủ'}</div></Col>
+                <Col span={8}><Typography.Text type="secondary">{t('score.semesterAverageShort')}</Typography.Text><div style={{ fontSize: 22 }}><AverageText value={report.semesterAverage} strong /></div></Col>
+                <Col span={8}><Typography.Text type="secondary">{t('score.ranking')}</Typography.Text><div style={{ marginTop: 6 }}><RankingTag ranking={report.ranking} /></div></Col>
+                <Col span={8}><Typography.Text type="secondary">{t('enums.feeStatus.UNPAID')}</Typography.Text>
+                  <div style={{ fontSize: 16, fontWeight: 600, color: unpaidCount ? '#cf1322' : '#389e0d', marginTop: 4 }}>{unpaidCount ? formatMoney(unpaidAmount) : t('parent.allPaid')}</div></Col>
               </Row>
               <Space style={{ marginTop: 20 }} wrap>
-                <Button onClick={() => navigate('/parent/scores')}>Xem điểm</Button>
-                {unpaidCount > 0 && <Button type="primary" onClick={() => navigate('/parent/fees')}>Đóng học phí ({unpaidCount})</Button>}
+                <Button onClick={() => navigate('/parent/scores')}>{t('parent.viewScores')}</Button>
+                {unpaidCount > 0 && <Button type="primary" onClick={() => navigate('/parent/fees')}>{t('parent.payFeesCount', { count: unpaidCount })}</Button>}
               </Space>
             </Card>
           </Col>

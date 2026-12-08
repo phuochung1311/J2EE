@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
-import { App, Button, Card, Checkbox, Result, Segmented, Select, Space, Typography } from 'antd'
+import { App, Button, Card, Result, Segmented, Select, Space } from 'antd'
 import { DownloadOutlined, MailOutlined } from '@ant-design/icons'
 import PageHeader from '../../components/PageHeader'
 import ScoreSheet from '../../components/score/ScoreSheet'
 import ClassSummary from '../../components/score/ClassSummary'
 import StudentReportDrawer from '../../components/score/StudentReportDrawer'
+import SendReportModal from '../../components/score/SendReportModal'
 import { teacherScoresApi } from '../../api/teacher'
 import { subjectsApi } from '../../api/admin'
 import { downloadFile, errorMessage } from '../../api/client'
 import { authApi } from '../../api/auth'
+import { useTranslation } from 'react-i18next'
 
 export default function TeacherScoresPage() {
   const { message, modal } = App.useApp()
+  const { t } = useTranslation()
   const [view, setView] = useState('enter')
   const [subjects, setSubjects] = useState([])
   const [subjectId, setSubjectId] = useState(null)
@@ -22,6 +25,7 @@ export default function TeacherScoresPage() {
   const [viewing, setViewing] = useState(null)
   const [dirty, setDirty] = useState(false)
   const [aiEnabled, setAiEnabled] = useState(false)
+  const [sendOpen, setSendOpen] = useState(false)
 
   // Máy chủ đã cấu hình GEMINI_API_KEY thì mới hiện chức năng nhận xét AI
   useEffect(() => {
@@ -63,7 +67,7 @@ export default function TeacherScoresPage() {
   const guard = (action) => {
     if (!dirty) return action()
     modal.confirm({
-      title: 'Bỏ các điểm chưa lưu?', okText: 'Bỏ thay đổi', cancelText: 'Ở lại', okButtonProps: { danger: true },
+      title: t('teacherScores.discardTitle'), okText: t('teacherScores.discard'), cancelText: t('teacherScores.stay'), okButtonProps: { danger: true },
       onOk: () => { setDirty(false); action() },
     })
   }
@@ -72,68 +76,36 @@ export default function TeacherScoresPage() {
     try {
       setSheet(await teacherScoresApi.save(subjectId, entries))
       setDirty(false)
-      message.success(`Đã lưu ${entries.length} điểm`)
+      message.success(t('teacherScores.saved', { count: entries.length }))
     } catch (e) {
       message.error(errorMessage(e))
     }
   }
 
-  const sendEmail = () => {
-    let withAi = false
-    modal.confirm({
-      title: 'Gửi bảng điểm cho phụ huynh?',
-      content: (
-        <Space direction="vertical">
-          <span>Mỗi phụ huynh đã liên kết sẽ nhận email kết quả học tập (điểm từng môn, TB học kỳ, xếp loại) của con. Hãy chắc chắn điểm đã được lưu đầy đủ.</span>
-          {aiEnabled && (
-            <>
-              <Checkbox onChange={(e) => { withAi = e.target.checked }}>Kèm nhận xét AI</Checkbox>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Nhận xét đã tạo trong phiếu điểm được dùng lại. Mỗi phút tối đa khoảng 10 nhận xét mới; em nào không tạo kịp thì email vẫn gửi, chỉ thiếu nhận xét.
-              </Typography.Text>
-            </>
-          )}
-        </Space>
-      ),
-      okText: 'Gửi email', cancelText: 'Hủy',
-      onOk: async () => {
-        try {
-          const r = await teacherScoresApi.sendEmail([], withAi)
-          const ai = withAi ? ` Nhận xét AI: ${r.aiComments} em${r.aiMissing ? `, ${r.aiMissing} em chưa tạo được (giới hạn tần suất hoặc lỗi AI)` : ''}.` : ''
-          modal.success({
-            title: `Đã gửi ${r.emailsSent} email`,
-            content: `${r.students} học sinh đang học${r.noParent ? `, ${r.noParent} em chưa liên kết phụ huynh` : ''}${r.failed ? `, ${r.failed} email gửi lỗi` : ''}.${ai}`,
-          })
-        } catch (e) {
-          message.error(errorMessage(e))
-        }
-      },
-    })
-  }
-
-  if (noClass) return <Result status="info" title="Chưa có lớp chủ nhiệm" subTitle={`${noClass}. Hãy liên hệ quản trị viên.`} />
+  if (noClass) return <Result status="info" title={t('dashboard.noClass')} subTitle={t('dashboard.noClassHint', { reason: noClass })} />
 
   return (
     <>
-      <PageHeader title={`Điểm lớp ${sheet?.className || summary?.className || ''}`}
-        description="GVCN nhập điểm tất cả các môn cho lớp mình. Xếp loại tính theo điểm TB học kỳ."
+      <PageHeader title={t('teacherScores.title', { name: sheet?.className || summary?.className || '' })}
+        description={t('teacherScores.desc')}
         extra={<Space wrap>
-          <Button icon={<MailOutlined />} onClick={() => guard(sendEmail)}>Gửi phụ huynh</Button>
-          <Button icon={<DownloadOutlined />} onClick={() => downloadFile('/teacher/scores/export', 'bang-diem.xlsx').catch((e) => message.error(errorMessage(e)))}>Xuất Excel</Button>
+          <Button icon={<MailOutlined />} onClick={() => guard(() => setSendOpen(true))}>{t('teacherScores.sendToParents')}</Button>
+          <Button icon={<DownloadOutlined />} onClick={() => downloadFile('/teacher/scores/export', 'bang-diem.xlsx').catch((e) => message.error(errorMessage(e)))}>{t('common.exportExcel')}</Button>
         </Space>} />
       <Card>
         <Space wrap style={{ marginBottom: 16 }}>
           <Segmented value={view} onChange={(v) => guard(() => setView(v))}
-            options={[{ value: 'enter', label: 'Nhập điểm theo môn' }, { value: 'summary', label: 'Tổng hợp & xếp loại' }]} />
+            options={[{ value: 'enter', label: t('teacherScores.bySubject') }, { value: 'summary', label: t('teacherScores.summary') }]} />
           {view === 'enter' && (
             <Select style={{ width: 200 }} value={subjectId} onChange={(v) => guard(() => setSubjectId(v))}
-              options={subjects.map((s) => ({ value: s.id, label: s.name }))} placeholder="Chọn môn" />
+              options={subjects.map((s) => ({ value: s.id, label: s.name }))} placeholder={t('teacherScores.chooseSubject')} />
           )}
         </Space>
         {view === 'enter'
           ? <DirtyTracker sheet={sheet} loading={loading} onSave={save} onDirty={setDirty} onOpenStudent={setViewing} />
           : <ClassSummary summary={summary} loading={loading} onOpenStudent={setViewing} />}
       </Card>
+      <SendReportModal open={sendOpen} onClose={() => setSendOpen(false)} aiEnabled={aiEnabled} />
       <StudentReportDrawer studentId={viewing} loader={teacherScoresApi.student} onClose={() => setViewing(null)}
         aiGenerate={aiEnabled ? teacherScoresApi.aiComment : undefined} />
     </>

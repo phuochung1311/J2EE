@@ -1,5 +1,7 @@
 import { Result } from 'antd'
+import { useTranslation } from 'react-i18next'
 
 export default function ComingSoon({ title }) {
-  return <Result status="info" title={title} subTitle="Màn hình này đang được xây dựng." />
+  const { t } = useTranslation()
+  return <Result status="info" title={title} subTitle={t('common.comingSoon')} />
 }

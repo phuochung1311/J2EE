@@ -6,6 +6,7 @@ import com.school.management.entity.Gender;
 import com.school.management.entity.SchoolClass;
 import com.school.management.entity.Student;
 import com.school.management.exception.ApiException;
+import com.school.management.i18n.Messages;
 import com.school.management.repository.SchoolClassRepository;
 import com.school.management.repository.StudentRepository;
 import jakarta.validation.ConstraintViolation;
@@ -114,11 +115,11 @@ public class StudentImportService {
     @Transactional
     public ImportResult importFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw ApiException.badRequest("Vui lòng chọn file Excel");
+            throw ApiException.badRequest("import.chooseFile");
         }
         String name = Optional.ofNullable(file.getOriginalFilename()).orElse("").toLowerCase();
         if (!name.endsWith(".xlsx")) {
-            throw ApiException.badRequest("Chỉ hỗ trợ file .xlsx (Excel 2007 trở lên)");
+            throw ApiException.badRequest("import.xlsxOnly");
         }
         try (InputStream in = file.getInputStream(); Workbook wb = WorkbookFactory.create(in)) {
             return importSheet(wb.getSheetAt(0));
@@ -126,7 +127,7 @@ public class StudentImportService {
             if (e instanceof ApiException api) {
                 throw api;
             }
-            throw ApiException.badRequest("Không đọc được file Excel. Hãy dùng đúng file mẫu.");
+            throw ApiException.badRequest("import.unreadable");
         }
     }
 
@@ -148,7 +149,7 @@ public class StudentImportService {
             }
             total++;
             if (total > MAX_ROWS) {
-                throw ApiException.badRequest("Mỗi lần chỉ nhập tối đa " + MAX_ROWS + " học sinh");
+                throw ApiException.badRequest("import.tooManyRows", MAX_ROWS);
             }
             int excelRow = r + 1;
             List<String> rowErrors = new ArrayList<>();
@@ -166,7 +167,7 @@ public class StudentImportService {
             if (!className.isEmpty()) {
                 cls = classes.get(className);
                 if (cls == null) {
-                    rowErrors.add("Lớp '" + className + "' không tồn tại");
+                    rowErrors.add(Messages.get("import.classMissing", className));
                 }
             }
             var req = new StudentRequest(code, fullName, gender, dob, phone, email, address, null, null);
@@ -175,9 +176,9 @@ public class StudentImportService {
             }
             if (!code.isEmpty()) {
                 if (!codesInFile.add(code)) {
-                    rowErrors.add("Mã '" + code + "' bị trùng trong file");
+                    rowErrors.add(Messages.get("import.codeDuplicateInFile", code));
                 } else if (studentRepository.existsByStudentCodeIgnoreCase(code)) {
-                    rowErrors.add("Mã '" + code + "' đã tồn tại trong hệ thống");
+                    rowErrors.add(Messages.get("import.codeExists", code));
                 }
             }
             if (!rowErrors.isEmpty()) {
@@ -202,7 +203,7 @@ public class StudentImportService {
                     .build());
         }
         if (total == 0) {
-            throw ApiException.badRequest("File không có dòng dữ liệu nào");
+            throw ApiException.badRequest("import.noRows");
         }
         studentRepository.saveAll(toSave);
         return new ImportResult(total, toSave.size(), errors);
@@ -231,7 +232,7 @@ public class StudentImportService {
             case "nam", "male", "m" -> Gender.MALE;
             case "nu", "female", "f" -> Gender.FEMALE;
             default -> {
-                errors.add("Giới tính '" + raw + "' không hợp lệ (Nam/Nữ)");
+                errors.add(Messages.get("import.badGender", raw));
                 yield null;
             }
         };
@@ -255,7 +256,7 @@ public class StudentImportService {
                 // thử định dạng tiếp theo
             }
         }
-        errors.add("Ngày sinh '" + raw + "' không đúng dạng ngày/tháng/năm");
+        errors.add(Messages.get("import.badDate", raw));
         return null;
     }
 

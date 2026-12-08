@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record SaveScoresRequest(
-        @NotNull(message = "Vui lòng chọn môn học") Integer subjectId,
-        @NotEmpty(message = "Không có điểm nào để lưu") List<@Valid ScoreEntry> entries
+        @NotNull(message = "{validation.subject.required}") Integer subjectId,
+        @NotEmpty(message = "{validation.scores.notEmpty}") List<@Valid ScoreEntry> entries
 ) {
 }
