@@ -7,6 +7,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import LanguageSwitcher from '../../components/LanguageSwitcher'
 import { authApi } from '../../api/auth'
 import { API_URL, errorMessage } from '../../api/client'
+import { afterLoginPath } from '../../utils/redirect'
 import './LoginPage.css'
 
 const GOOGLE_ERRORS = ['unverified', 'noAccount', 'locked', 'otherGoogle', 'failed']
@@ -36,15 +37,16 @@ export default function LoginPage() {
     authApi.info().then(setInfo).catch(() => {})
   }, [])
 
-  if (me) return <Navigate to={location.state?.from || '/'} replace />
+  if (me) return <Navigate to={afterLoginPath(location.state?.from, me.profile?.role)} replace />
 
   const onFinish = async ({ username, password }) => {
     setLoading(true)
     setSubmitted(true)
     setError('')
     try {
-      await login(username, password)
-      navigate(location.state?.from || '/', { replace: true })
+      const user = await login(username, password)
+      // Chỉ quay lại trang cũ khi vai trò mới được phép vào, tránh 403 khi đổi tài khoản
+      navigate(afterLoginPath(location.state?.from, user?.profile?.role), { replace: true })
     } catch (e) {
       setError(errorMessage(e, t('auth.loginFailed')))
     } finally {

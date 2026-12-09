@@ -24,6 +24,7 @@
     "exportExcel": "Export Excel",
     "notFound": "Page not found.",
     "forbidden": "You do not have permission to access this page.",
+    "backHome": "Back to home",
     "comingSoon": "This screen is under construction."
   },
   "enums": {

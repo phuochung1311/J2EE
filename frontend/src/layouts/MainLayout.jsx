@@ -58,8 +58,9 @@ export default function MainLayout() {
     ],
     onClick: async ({ key }) => {
       if (key === 'logout') {
+        // Rời trang hiện tại trước, để trang đăng nhập không nhớ đường dẫn cũ (vd /teacher/class)
+        navigate('/login', { replace: true, state: null })
         await logout()
-        navigate('/login', { replace: true })
       } else {
         navigate(key)
       }

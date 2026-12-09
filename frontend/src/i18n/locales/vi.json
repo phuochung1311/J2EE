@@ -24,6 +24,7 @@
     "exportExcel": "Xuất Excel",
     "notFound": "Không tìm thấy trang.",
     "forbidden": "Bạn không có quyền truy cập trang này.",
+    "backHome": "Về trang chủ",
     "comingSoon": "Màn hình này đang được xây dựng."
   },
   "enums": {
